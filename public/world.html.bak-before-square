@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Worldbuilder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;600&display=swap">
+  <style>
+    :root{--bg:#dde7e4;--bg2:#cddbd7;--panel:#fbfdfc;--text:#1a2826;--mute:#5d726c;--line:#d5e0dc;--accent:#2f7d6d;--onacc:#fff;--soft:#e8f2ef;--danger:#b3372f;--shadow:0 10px 30px rgba(18,45,40,.10),0 1px 2px rgba(18,45,40,.06);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1211;--bg2:#101c1b;--panel:#141f1e;--text:#e1ece9;--mute:#8fa6a0;--line:#2a3d3a;--accent:#5fc2ab;--onacc:#0c1f1b;--soft:#1b2f2c;--danger:#e0675e;--shadow:0 10px 30px rgba(0,0,0,.4);color-scheme:dark}}
+    :root[data-theme="dark"]{--bg:#0a1211;--bg2:#101c1b;--panel:#141f1e;--text:#e1ece9;--mute:#8fa6a0;--line:#2a3d3a;--accent:#5fc2ab;--onacc:#0c1f1b;--soft:#1b2f2c;--danger:#e0675e;--shadow:0 10px 30px rgba(0,0,0,.4);color-scheme:dark}
+    html{scroll-padding-top:env(safe-area-inset-top,0px)}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    html,body{height:100%;margin:0}
+    body{background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    h1,h2,h3,h4{margin:0}
+    button,select,input,textarea{font:inherit;color:inherit;background:var(--soft);border:1px solid transparent;border-radius:12px;padding:7px 12px}
+    button{cursor:pointer;border-radius:999px;transition:border-color .15s}
+    button:hover{border-color:var(--accent)}
+    button.on,button.pri{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+    button.danger{color:var(--danger)}
+    button:disabled{opacity:.35;cursor:default}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+    .island{background:var(--panel);border-radius:22px;box-shadow:var(--shadow)}
+    .sp{flex:1}
+    .row{display:flex;gap:6px;align-items:center}
+    body{overflow-x:hidden}
+    #app{display:grid;grid-template-columns:280px 1fr;gap:12px;height:100%;padding:12px}
+    #side{display:flex;flex-direction:column;min-height:0;padding:6px 0 10px}
+    #side header{padding:12px 14px 4px;display:flex;gap:6px;flex-wrap:wrap}
+    #home{flex:1 0 100%;color:var(--mute);text-decoration:none;font-size:13px}
+    #home:hover{color:var(--accent)}
+    #wname{flex:1 0 100%;font:600 22px "Newsreader",Georgia,serif;margin:2px 0 6px}
+    #q{margin:6px 14px 8px;width:calc(100% - 28px)}
+    #note{margin:0 14px 8px;font-size:13px;color:var(--danger)}
+    #list{list-style:none;margin:0;padding:0 8px;overflow:auto;flex:1}
+    #list li{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;cursor:pointer}
+    #list li:hover,#list li.open{background:var(--soft)}
+    #list li.on{box-shadow:inset 0 0 0 2px var(--accent)}
+    #list li.empty{color:var(--mute);cursor:default}
+    #list small{margin-left:auto;color:var(--mute)}
+    #list img{width:22px;height:22px;border-radius:7px;object-fit:cover}
+    .dot{width:9px;height:9px;border-radius:50%;flex:none}
+    main{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+    .tabs{display:flex;gap:6px;padding:8px 10px;align-items:center}
+    .wtabs{display:flex;gap:6px;align-items:center;overflow-x:auto;min-width:0;flex:0 1 auto;padding:2px}
+    .wtab{display:inline-flex;align-items:center;background:var(--soft);border-radius:999px;flex:none}
+    .wtab:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+    .wtab button{background:transparent;color:inherit;border:0;border-radius:999px;padding:6px 10px}
+    .wtab .wx{padding:6px 10px 6px 2px;opacity:.65}
+    .wtab .wx:hover{opacity:1}
+    .wtab.on{background:var(--accent);color:var(--onacc)}
+    .wren{width:9em;padding:5px 10px}
+    #toast{color:var(--mute);font-size:13px;padding-right:8px}
+    #ws{flex:1;min-height:0;position:relative}
+    .pane{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:2px solid transparent}
+    @media (min-width:901px){.pane{position:absolute;left:var(--x,0);top:var(--y,0);width:var(--w,50%);height:var(--h,50%);z-index:var(--z,1)}}
+    .pane.on{border-color:var(--accent)}
+    .pane.dragging{user-select:none;box-shadow:0 18px 44px rgba(0,0,0,.22)}
+    .pane>header{display:flex;gap:8px;align-items:center;padding:12px 14px 8px;cursor:grab;touch-action:none}
+    .pane.dragging>header{cursor:grabbing}
+    .grip{position:absolute;right:6px;bottom:6px;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,var(--line) 52% 60%,transparent 60% 72%,var(--line) 72% 80%,transparent 80%)}
+    .ptitle{flex:1;min-width:0;font:600 22px "Newsreader",Georgia,serif;background:transparent;padding:4px 6px}
+    .ptype{font-size:13px}
+    .ic{padding:3px 10px;font-size:16px;line-height:1.2}
+    .pbody{overflow:auto;padding:0 16px 16px;flex:1}
+    .ptags{width:100%;font-size:13px;margin-bottom:10px}
+    .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}
+    .gallery figure{position:relative;margin:0;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:var(--soft)}
+    .gallery img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+    .gallery .x{position:absolute;top:4px;right:4px;padding:1px 8px;background:#000b;color:#fff;font-size:13px}
+    .gallery .add{display:grid;place-items:center;aspect-ratio:4/3;border-radius:14px;border:2px dashed var(--line);color:var(--mute);cursor:pointer;font-size:13px}
+    .cover{position:relative;flex:none;height:clamp(120px,26%,240px);background:var(--soft)}
+    .cover img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+    .cvact{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+    .cvbtn{background:#000a;color:#fff;border:0;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}
+    .cvbtn:hover{background:#000d}
+    .addcover{display:block;border:2px dashed var(--line);border-radius:14px;padding:10px;text-align:center;color:var(--mute);font-size:13px;cursor:pointer;margin-bottom:10px}
+    .addcover:hover{border-color:var(--accent);color:var(--accent)}
+    .addsec+.addsec{margin-top:8px}
+    .mitem .x{position:absolute;top:6px;right:6px;padding:1px 8px;background:#000b;color:#fff;font-size:13px}
+    .mcap{width:100%;font-size:13px;margin-top:4px;padding:5px 8px}
+    .mgrid .add{display:grid;place-items:center;min-height:110px;border-radius:14px;border:2px dashed var(--line);color:var(--mute);cursor:pointer;font-size:13px}
+    .mgrid .add:hover{border-color:var(--accent);color:var(--accent)}
+    .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:6px}.mitem{margin:0;position:relative}.mitem img{width:100%;border-radius:14px;cursor:zoom-in;display:block}.mitem figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+    .gallery .add:hover{border-color:var(--accent);color:var(--accent)}
+    .refs{margin-bottom:12px}
+    .refin{width:100%;font-size:13px}
+    .reflist{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:8px}
+    .reflist:empty{display:none}
+    .chip{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border-radius:999px;padding:2px 4px 2px 12px;max-width:100%}
+    .chip a{color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+    .chip a:hover{text-decoration:underline}
+    .chip .ic{background:transparent;padding:2px 8px}
+    .rimg{position:relative;margin:0;width:120px;height:90px;border-radius:14px;overflow:hidden;background:var(--soft)}
+    .rimg img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+    .rimg .x{position:absolute;top:4px;right:4px;padding:1px 8px;background:#000b;color:#fff;font-size:13px}
+    .bar{display:flex;margin-bottom:8px}
+    .sec{background:var(--soft);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+    .sh{display:flex;gap:4px;align-items:center}
+    .st{flex:1;min-width:0;background:transparent;font-weight:600;padding:4px 6px}
+    .sec .ic{background:transparent;font-size:14px}
+    .sb{position:relative}
+    .tx{width:100%;min-height:5.5em;resize:vertical;field-sizing:content;background:transparent;font:17px/1.65 "Newsreader",Georgia,serif;padding:6px}
+    .sec h4{font-size:13px;color:var(--mute);margin-bottom:4px}
+    .read{font:17px/1.65 "Newsreader",Georgia,serif;white-space:pre-wrap}
+    .addsec{width:100%;border:2px dashed var(--line);background:transparent;color:var(--mute);border-radius:16px;padding:10px}
+    .ac{position:absolute;left:8px;bottom:8px;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--accent);border-radius:12px;min-width:180px;box-shadow:var(--shadow);z-index:5}
+    .ac li{padding:4px 8px;border-radius:8px;cursor:pointer}
+    .ac li:first-child{background:var(--soft)}
+    a.ml,.chips a{color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+    a.un{text-decoration-style:dashed}
+    .chips{display:flex;gap:6px 12px;flex-wrap:wrap}
+    h3{font-size:12px;color:var(--mute);margin:16px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+    .foot{margin-top:18px}
+    .suggest{position:absolute;inset:0;overflow:auto;padding:36px 32px}
+    .suggest h2{font:600 28px "Newsreader",Georgia,serif}
+    .suggest p{margin:6px 0 22px;color:var(--mute)}
+    .skinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:780px}
+    .stile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:18px;background:var(--soft);border:1px solid transparent}
+    .stile:hover{border-color:var(--accent)}
+    .stile b{display:flex;align-items:center;gap:8px;font:600 18px "Newsreader",Georgia,serif}
+    .stile em{font-style:normal;color:var(--mute);font-size:13px;line-height:1.4}
+    #graph{flex:1;min-height:0;overflow:hidden}
+    #gsvg{width:100%;height:100%;display:block;cursor:grab}
+    .glinks line{stroke:var(--mute);stroke-opacity:.45}
+    .gnode{cursor:pointer}
+    .glabel{fill:var(--text);font-size:12px;paint-order:stroke;stroke:var(--panel);stroke-width:3px;pointer-events:none}
+    dialog{background:var(--panel);color:var(--text);border:0;border-radius:22px;box-shadow:var(--shadow);width:min(560px,92vw);padding:18px}
+    dialog::backdrop{background:#0008}
+    #lb{width:auto;max-width:92vw;padding:6px;background:transparent;box-shadow:none}
+    #lb img{max-width:90vw;max-height:88vh;border-radius:18px;display:block}
+    #bk{width:100%;height:240px;font:12px/1.4 ui-monospace,Menlo,monospace}
+    @media (max-width:900px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto;min-height:100%}#side{max-height:36vh}main{min-height:100vh}.tabs{flex-wrap:wrap}#ws{display:flex;flex-direction:column;gap:12px}.pane{min-height:70vh}.grip{display:none}.pane>header{cursor:default}.suggest{position:static}}
+  </style>
+</head>
+<body>
+<div id="app">
+  <aside id="side" class="island">
+    <header>
+      <a id="home" href="/">← All worlds</a>
+      <h1 id="wname">Worldbuilder</h1>
+      <button id="new" class="pri">New card</button>
+      <button id="backup">Backup</button>
+    </header>
+    <input id="q" type="search" placeholder="Search titles and tags" aria-label="Search cards">
+    <div id="note" hidden>Can’t reach the local server, so changes won’t be saved. Check that “node server.js” is still running.</div>
+    <ul id="list"></ul>
+  </aside>
+  <main>
+    <div class="tabs island">
+      <div id="wtabs" class="wtabs"></div>
+      <button id="wAdd" aria-label="New workspace" title="New workspace">＋</button>
+      <button id="tGraph">Graph</button>
+      <span class="sp"></span>
+      <span id="toast"></span>
+      <button id="tidy" title="Put the cards back in their default layout">Tidy up</button>
+      <button id="appBtn">Appearance</button>
+    </div>
+    <div id="ws"></div>
+    <section id="graph" class="island" hidden><svg id="gsvg"></svg></section>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <h3 style="margin-top:0">Backup</h3>
+  <p style="margin:0 0 8px;color:var(--mute);font-size:13px">Copy this text to save your cards. It doesn’t include pictures, which live in the data/images folder. To restore, paste a backup over it and import.</p>
+  <textarea id="bk" spellcheck="false"></textarea>
+  <div class="row" style="margin:10px 0 0">
+    <button id="bMerge">Import and merge</button>
+    <button id="bRep" class="danger">Import and replace all</button>
+    <span class="sp"></span>
+    <button id="bClose">Close</button>
+  </div>
+</dialog>
+<dialog id="lb"><img alt=""></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+  // ---------- data model ----------
+  const TYPES=["character","location","faction","item","event","species","culture","concept","note"];
+  const KINDS=[
+    ["character","Character","Someone who lives, schemes, or wanders through your world.",["Appearance","Personality","Background","Goals and relationships"]],
+    ["location","Location","A city, wilderness, building, or whole realm.",["Overview","Geography","Inhabitants","Points of interest","History"]],
+    ["faction","Faction","A guild, kingdom, order, or movement.",["Purpose","Leadership","Members","Allies and rivals"]],
+    ["item","Item","An artifact, weapon, tool, or treasure.",["Description","Properties","Origin"]],
+    ["event","Event","A battle, festival, disaster, or turning point.",["Summary","Causes","Key figures","Consequences"]],
+    ["species","Species","A people, creature, or form of life.",["Biology","Habitat","Society","Abilities"]],
+    ["culture","Culture","Traditions, beliefs, and ways of living.",["Beliefs","Customs","Language","Daily life"]],
+    ["concept","Concept","Magic, a law, a technology, or an idea.",["Definition","How it works","Impact on the world"]],
+    ["note","Blank note","An open page for anything else.",[""]]
+  ];
+  const COLORS=["#e07a5f","#3d9970","#7b6fd0","#d9a441","#c4527a","#3a8fb7","#8c6d46","#6b8f3a","#8a9a97"];
+  const color=t=>COLORS[Math.max(0,TYPES.indexOf(t))];
+  const RE=/\[\[([^\[\]]+?)\]\]/g;
+  const norm=s=>s.trim().toLowerCase();
+  const mentions=t=>[...new Set([...t.matchAll(RE)].map(m=>m[1].trim()))];
+  const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const $=id=>document.getElementById(id);
+
+  function resolve(content,cards,self){
+    const by=new Map(cards.map(c=>[norm(c.title),c.id]));
+    const links=new Set(),unresolved=[];
+    for(const t of mentions(content)){const id=by.get(norm(t));if(!id)unresolved.push(t);else if(id!==self)links.add(id)}
+    return{links:[...links],unresolved};
+  }
+  function recompute(cards){
+    const changed=[];
+    for(const c of cards){
+      const r=resolve(allText(c),cards,c.id);
+      if(JSON.stringify(r.links)!==JSON.stringify(c.links)||JSON.stringify(r.unresolved)!==JSON.stringify(c.unresolved)){c.links=r.links;c.unresolved=r.unresolved;changed.push(c)}
+    }
+    return changed;
+  }
+  const renameIn=(t,o,n)=>t.replace(RE,(f,i)=>norm(i)===norm(o)?"[["+n+"]]":f);
+
+  // ---------- storage (the local server writes data/worlds/<id>.json) ----------
+  const W=new URLSearchParams(location.search).get("w");
+  if(!/^[a-f0-9]{12}$/.test(W||""))location.replace("/");
+  const API="/api/worlds/"+W+"/cards";
+  const data=new Map();
+  let chain=Promise.resolve(),spacesRaw=null;
+  async function openDb(){
+    try{
+      const m=await fetch("/api/worlds/"+W);if(m.status===404){location.replace("/");return}
+      const info=await m.json();$("wname").textContent=info.name;document.title=info.name+" · Worldbuilder";
+      const r=await fetch(API);if(!r.ok)throw new Error("bad response");
+      (await r.json()).forEach(c=>data.set(c.id,normalize(c)));
+      try{const s=await fetch("/api/worlds/"+W+"/workspaces");if(s.ok)spacesRaw=await s.json()}catch(e){}
+    }catch(e){$("note").hidden=false}
+  }
+  // Saves are queued one after another so they can't overwrite each other.
+  const flush=()=>{
+    chain=chain.then(async()=>{
+      const r=await fetch(API,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify([...data.values()])});
+      if(!r.ok)throw new Error("save failed");
+    }).catch(()=>{$("note").hidden=false;toast("Couldn’t save. Is the server still running?")});
+    return chain;
+  };
+  const dbAll=async()=>[...data.values()];
+  const dbPut=async cs=>{cs.forEach(c=>data.set(c.id,c));await flush()};
+  const dbDel=async id=>{data.delete(id);await flush()};
+  const dbClear=async()=>{data.clear();await flush()};
+
+  // ---------- cards, sections, links, state ----------
+  const uid=()=>crypto.randomUUID().slice(0,8);
+  const allText=c=>c.sections.map(s=>s.text).join("\n");
+  function normalize(c){
+    const n={tags:[],images:[],links:[],unresolved:[],...c};
+    if(!Array.isArray(n.sections))n.sections=[{id:uid(),title:"",text:n.content||""}];
+    n.refs=(Array.isArray(n.refs)?n.refs:[]).filter(r=>r&&typeof r.url==="string"&&/^https?:\/\//i.test(r.url)).map(r=>({id:r.id||uid(),url:r.url}));
+    n.sections=n.sections.map(x=>{x=x||{};return{...x,id:x.id||uid(),title:String(x.title??""),text:String(x.text??"")}});
+    delete n.content;delete n.image;
+    return n;
+  }
+  const MAX=4;
+  let cards=[],focusId=null,view="work",modes={},q="",tmr={},sim,zTop=10;
+  const zmap={};
+  let spaces={active:null,list:[]};
+  const curSpace=()=>spaces.list.find(s=>s.id===spaces.active)||spaces.list[0];
+  const S={get open(){return curSpace().open},set open(v){curSpace().open=v}};
+  const ws=$("ws");
+  const byId=id=>cards.find(c=>c.id===id);
+  const sortCards=()=>cards.sort((a,b)=>a.title.localeCompare(b.title));
+  async function reload(){cards=await dbAll();sortCards();if(spaces.list.length&&pruneSpaces())saveSpaces()}
+  let tt;const toast=m=>{$("toast").textContent=m;clearTimeout(tt);tt=setTimeout(()=>$("toast").textContent="",3500)};
+  function arm(b,label,fn){
+    if(b.dataset.armed){fn();return}
+    b.dataset.armed=1;const o=b.textContent;b.textContent=label;
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o}},3000);
+  }
+  function twice(btn,label,fn){let armed=false,t;const orig=btn.textContent;btn.onclick=()=>{if(!armed){armed=true;btn.textContent=label;t=setTimeout(()=>{armed=false;btn.textContent=orig},3000);return}clearTimeout(t);armed=false;btn.textContent=orig;fn()}}
+
+  // ---------- workspaces: tabs, each with its own open cards and layout ----------
+  function initSpaces(raw){
+    const ok=id=>typeof id==="string"&&byId(id);
+    let list=[];
+    if(raw&&Array.isArray(raw.list)){
+      list=raw.list.filter(s=>s&&typeof s.id==="string").slice(0,12).map(s=>({
+        id:s.id,
+        name:String(s.name||"Workspace").slice(0,30),
+        open:(Array.isArray(s.open)?s.open:[]).filter(ok).filter((id,i,a)=>a.indexOf(id)===i).slice(-MAX),
+        layout:s.layout&&typeof s.layout==="object"&&!Array.isArray(s.layout)?s.layout:{}
+      }));
+    }
+    if(!list.length){
+      let first=[];
+      try{first=JSON.parse(localStorage.getItem("wb-open-"+W)||"[]").filter(ok).slice(-MAX)}catch(e){}
+      if(!first.length&&cards[0])first=[cards[0].id];
+      list=[{id:uid(),name:"Workspace 1",open:first,layout:{}}];
+    }
+    spaces={active:list.some(s=>s.id===(raw&&raw.active))?raw.active:list[0].id,list};
+  }
+  function pruneSpaces(){
+    let ch=false;
+    for(const s of spaces.list){
+      const o=s.open.filter(id=>byId(id));if(o.length!==s.open.length){s.open=o;ch=true}
+      for(const id of Object.keys(s.layout))if(!s.open.includes(id)){delete s.layout[id];ch=true}
+    }
+    return ch;
+  }
+  let spTimer;
+  function saveSpaces(){
+    clearTimeout(spTimer);
+    spTimer=setTimeout(()=>{
+      fetch(`/api/worlds/${W}/workspaces`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(spaces)})
+              .then(r=>{if(!r.ok)throw new Error("save failed")}).catch(()=>{$("note").hidden=false});
+    },300);
+  }
+  function renderTabs(){
+    const many=spaces.list.length>1;
+    $("wtabs").innerHTML=spaces.list.map(s=>`<span class="wtab ${s.id===spaces.active&&view==="work"?"on":""}" data-ws="${s.id}"><button class="wl" data-wact="pick" title="Double-click to rename">${esc(s.name)}</button>${many?`<button class="wx" data-wact="del" aria-label="Delete workspace ${esc(s.name)}">×</button>`:""}</span>`).join("");
+    $("tGraph").className=view==="graph"?"on":"";
+  }
+  function fade(){if(!REDUCE.matches&&ws.animate)ws.animate([{opacity:0},{opacity:1}],{duration:180,easing:"ease-out"})}
+  function switchSpace(id,force){
+    if(!force&&id===spaces.active&&view==="work")return;
+    spaces.active=id;view="work";setView("work");
+    focusId=S.open.at(-1)??null;
+    renderAll();fade();saveSpaces();
+  }
+  function addSpace(){
+    if(spaces.list.length>=12){toast("That is the most workspaces you can have.");return}
+    let n=spaces.list.length+1;while(spaces.list.some(s=>s.name==="Workspace "+n))n++;
+    const s={id:uid(),name:"Workspace "+n,open:[],layout:{}};
+    spaces.list.push(s);switchSpace(s.id,true);
+  }
+  function delSpace(id){
+    if(spaces.list.length<2)return;
+    const i=spaces.list.findIndex(s=>s.id===id);if(i<0)return;
+    const wasActive=id===spaces.active;
+    spaces.list.splice(i,1);
+    if(wasActive){spaces.active=spaces.list[Math.max(0,i-1)].id;view="work";setView("work");focusId=S.open.at(-1)??null}
+    renderAll();if(wasActive)fade();saveSpaces();
+  }
+
+  // ---------- card layout: centered when alone, tiled when several, free to drag ----------
+  const GAP=12,MINW=300,MINH=220;
+  const clamp=(v,a,b)=>Math.min(Math.max(v,a),b);
+  const r4=v=>Math.round(v*1e4)/1e4;
+  function wsSize(){const r=ws.getBoundingClientRect();return{W:r.width||900,H:r.height||600}}
+  function autoRect(i,n,W,H){
+    const g=GAP;
+    if(n<=1){const w=Math.min(760,W-2*g),h=Math.min(680,H-2*g);return{x:(W-w)/2,y:(H-h)/2,w,h}}
+    const cw=(W-3*g)/2;
+    if(n===2)return{x:g+i*(cw+g),y:g,w:cw,h:H-2*g};
+    const ch=(H-3*g)/2;
+    if(n===3&&i===2)return{x:g,y:2*g+ch,w:W-2*g,h:ch};
+    return{x:g+(i%2)*(cw+g),y:g+Math.floor(i/2)*(ch+g),w:cw,h:ch};
+  }
+  function clampRect(r,W,H){
+    const w=clamp(r.w,Math.min(MINW,W),W),h=clamp(r.h,Math.min(MINH,H),H);
+    return{x:clamp(r.x,0,W-w),y:clamp(r.y,0,H-h),w,h};
+  }
+  function rectFor(id,i,n,W,H){
+    const f=curSpace().layout[id];
+    const r=f&&[f.x,f.y,f.w,f.h].every(Number.isFinite)?{x:f.x*W,y:f.y*H,w:f.w*W,h:f.h*H}:autoRect(i,n,W,H);
+    return clampRect(r,W,H);
+  }
+  function place(p,r){
+    p.style.setProperty("--x",Math.round(r.x)+"px");p.style.setProperty("--y",Math.round(r.y)+"px");
+    p.style.setProperty("--w",Math.round(r.w)+"px");p.style.setProperty("--h",Math.round(r.h)+"px");
+  }
+  function relayout(){
+    const{W,H}=wsSize(),n=S.open.length;
+    ws.querySelectorAll(".pane").forEach((p,i)=>place(p,rectFor(p.dataset.pane,i,n,W,H)));
+  }
+  function focusPane(p){
+    const id=p.dataset.pane;
+    zTop++;zmap[id]=zTop;p.style.setProperty("--z",zTop);
+    if(id!==focusId){focusId=id;ws.querySelectorAll(".pane").forEach(x=>x.classList.toggle("on",x===p));renderList()}
+  }
+
+  // ---------- card operations ----------
+  async function createCard(title,type="note",secs=[""]){
+    title=title.trim();if(!title)return null;
+    if(cards.some(c=>norm(c.title)===norm(title))){toast("A card with that title already exists.");return null}
+    const now=new Date().toISOString();
+    const c={id:crypto.randomUUID(),type,title,sections:secs.map(t=>({id:uid(),title:t,text:""})),tags:[],images:[],refs:[],links:[],unresolved:[],createdAt:now,updatedAt:now};
+    const ch=recompute([...cards,c]);
+    await dbPut([c,...ch.filter(x=>x.id!==c.id)]);
+    await reload();return c;
+  }
+  async function newCard(kind){
+    const k=KINDS.find(x=>x[0]===kind)||KINDS[KINDS.length-1];
+    const base=k[0]==="note"?"Untitled":"New "+k[1].toLowerCase();
+    let n=1,t=base;while(cards.some(c=>norm(c.title)===norm(t)))t=base+" "+(++n);
+    const c=await createCard(t,k[0],k[3]);if(!c)return;
+    openCard(c.id);
+    const el=ws.querySelector(`[data-pane="${c.id}"] .ptitle`);el?.focus();el?.select();
+  }
+  async function save(id,patch){
+    const c=byId(id);if(!c)return false;
+    const old=c.title,next={...c,...patch};
+    if(patch.title!==undefined){
+      next.title=patch.title.trim();
+      if(!next.title||cards.some(x=>x.id!==id&&norm(x.title)===norm(next.title))){toast("Titles must be unique and not empty.");return false}
+    }
+    next.updatedAt=new Date().toISOString();
+    const touched=new Set([id]);
+    const rn=x=>x.sections.forEach(s=>s.text=renameIn(s.text,old,next.title));
+    if(norm(old)!==norm(next.title)){
+      for(const o of cards){if(o.id===id)continue;const b=allText(o);rn(o);if(allText(o)!==b)touched.add(o.id)}
+      rn(next);
+    }
+    const all=cards.map(x=>x.id===id?next:x);
+    recompute(all).forEach(x=>touched.add(x.id));
+    await dbPut(all.filter(x=>touched.has(x.id)));
+    cards=all;sortCards();return true;
+  }
+  const scheduleSave=id=>{clearTimeout(tmr[id]);tmr[id]=setTimeout(async()=>{if(!byId(id))return;await save(id,{sections:byId(id).sections});renderMetas()},350)};
+  async function removeCard(id){
+    {const c0=byId(id);[...c0.images,c0.cover,...c0.sections.flatMap(x=>(x.items||[]).map(t=>t&&t.file))].filter(okFile).forEach(dropFile)}
+    await dbDel(id);await reload();
+    const ch=recompute(cards);if(ch.length)await dbPut(ch);
+    motion(()=>{if(focusId===id)focusId=S.open.at(-1)??null;renderAll()});
+  }
+  async function uploadImages(id,files){
+    for(const f of files){
+      if(!f.type.startsWith("image/"))continue;
+      try{
+        const r=await fetch(`/api/worlds/${W}/images`,{method:"POST",headers:{"Content-Type":f.type},body:f});
+        if(!r.ok)throw new Error(await r.text());
+        byId(id).images.push((await r.json()).file);
+      }catch(e){toast("Upload failed: "+e.message)}
+    }
+    await save(id,{images:byId(id).images});renderWorkspace();
+  }
+  async function removeImage(id,file){
+    fetch(`/api/worlds/${W}/images/${file}`,{method:"DELETE"});
+    {const cc=byId(id);await save(id,{images:cc.images.filter(f=>f!==file),cover:cc.cover===file?null:cc.cover})}renderWorkspace();
+  }
+
+  // links: paste a web address and it is kept on the card
+  function parseUrl(s){
+    s=(s||"").trim();if(!s||/\s/.test(s))return null;
+    for(const [c,needDot] of [[s,false],["https://"+s,true]]){
+      try{
+        const u=new URL(c);
+        if((u.protocol!=="http:"&&u.protocol!=="https:")||u.username||u.password)continue;
+        if(needDot&&!u.hostname.includes("."))continue;
+        return u.href;
+      }catch(e){}
+    }
+    return null;
+  }
+  async function addRef(id,raw){
+    const u=parseUrl(raw);
+    if(!u){toast("Paste a full web link, such as https://example.com");return false}
+    const c=byId(id);
+    if(c.refs.some(r=>r.url===u)){toast("That link is already on this card.");return false}
+    await save(id,{refs:[...c.refs,{id:uid(),url:u}]});renderWorkspace();return true;
+  }
+  const removeRef=async(id,rid)=>{await save(id,{refs:byId(id).refs.filter(r=>r.id!==rid)});renderWorkspace()};
+  const isImg=u=>/\.(png|jpe?g|gif|webp|avif)(\?.*)?$/i.test(u);
+  function refLabel(u){
+    try{const x=new URL(u);const t=x.hostname.replace(/^www\./,"")+(x.pathname!=="/"?x.pathname:"");return t.length>42?t.slice(0,41)+"…":t}
+    catch(e){return u}
+  }
+  const refsHtml=c=>c.refs.map(r=>isImg(r.url)
+          ?`<figure class="rimg"><img src="${esc(r.url)}" data-lb="1" alt="" loading="lazy" referrerpolicy="no-referrer"><button class="x" data-act="delref" data-r="${r.id}" aria-label="Remove link">×</button></figure>`
+          :`<span class="chip"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(refLabel(r.url))}</a><button class="ic" data-act="delref" data-r="${r.id}" aria-label="Remove link">×</button></span>`).join("");
+
+  // ---------- rendering ----------
+  function renderList(){
+    const f=cards.filter(c=>!q||norm(c.title).includes(norm(q))||c.tags.some(t=>norm(t).includes(norm(q))));
+    $("list").innerHTML=f.map(c=>`<li data-id="${c.id}" class="${S.open.includes(c.id)?"open":""} ${c.id===focusId?"on":""}">${(c.cover||c.images[0])?`<img src="/images/${W}/${c.cover||c.images[0]}" alt="">`:`<span class="dot" style="background:${color(c.type)}"></span>`}${esc(c.title)}<small>${c.type}</small></li>`).join("")||`<li class="empty">No matching cards</li>`;
+  }
+  const rendered=t=>esc(t).replace(RE,(f,n)=>{
+    const m=cards.find(x=>norm(x.title)===norm(n));
+    return m?`<a class="ml" data-id="${m.id}">${n}</a>`:`<a class="ml un" data-new="${n}">${n}</a>`;
+  })||"<em>Empty.</em>";
+
+  const IMGTYPES="image/png,image/jpeg,image/webp,image/gif";
+  const okFile=f=>typeof f==="string"&&/^[a-f0-9]{16}\.(png|jpg|webp|gif)$/.test(f);
+  const coverHtml=c=>okFile(c.cover)?`<div class="cover"><img src="/images/${W}/${c.cover}" data-lb="1" alt=""><div class="cvact"><label class="cvbtn">Change<input type="file" class="cvin" accept="${IMGTYPES}" hidden></label><button class="cvbtn" data-act="delcover">Remove</button></div></div>`:"";
+  function mediaSec(s,i,c,rd){
+    const items=(Array.isArray(s.items)?s.items:[]).map((t,k)=>{
+      if(!t||!okFile(t.file))return "";
+      return rd?`<figure class="mitem"><img src="/images/${W}/${t.file}" data-lb="1" alt=""><figcaption>${esc(t.caption||"")}</figcaption></figure>`
+        :`<figure class="mitem"><img src="/images/${W}/${t.file}" data-lb="1" alt=""><button class="x" data-act="delitem" data-k="${k}" aria-label="Remove picture">×</button><input class="mcap" data-k="${k}" placeholder="Caption" value="${esc(t.caption||"")}" aria-label="Caption"></figure>`;
+    }).join("");
+    const head=rd?(s.title?`<h4>${esc(s.title)}</h4>`:""):`<div class="sh"><input class="st" placeholder="Section title (optional)" value="${esc(s.title)}" aria-label="Section title"><button class="ic" data-act="up" aria-label="Move section up"${i?"":" disabled"}>↑</button><button class="ic" data-act="down" aria-label="Move section down"${i<c.sections.length-1?"":" disabled"}>↓</button><button class="ic" data-act="delsec" aria-label="Remove section">×</button></div>`;
+    const add=rd?"":`<label class="add">＋ Add picture<input type="file" class="mediain" accept="${IMGTYPES}" multiple hidden></label>`;
+    return `<section class="sec" data-i="${i}">${head}<div class="mgrid">${items}${add}</div></section>`;
+  }
+  const usedAnywhere=f=>cards.some(x=>JSON.stringify(x).includes(f));
+  const dropFile=f=>fetch(`/api/worlds/${W}/images/${f}`,{method:"DELETE"});
+  async function uploadFile(f){
+    if(!f.type.startsWith("image/"))return null;
+    try{
+      const r=await fetch(`/api/worlds/${W}/images`,{method:"POST",headers:{"Content-Type":f.type},body:f});
+      if(!r.ok)throw new Error(await r.text());
+      return (await r.json()).file;
+    }catch(e){toast("Upload failed: "+e.message);return null}
+  }
+  async function setCover(id,f){
+    const file=await uploadFile(f);if(!file)return;
+    const old=byId(id).cover;
+    await save(id,{cover:file});
+    if(okFile(old)&&old!==file&&!usedAnywhere(old))dropFile(old);
+    renderWorkspace();
+  }
+  async function removeCover(id){
+    const old=byId(id).cover;
+    await save(id,{cover:null});
+    if(okFile(old)&&!usedAnywhere(old))dropFile(old);
+    renderWorkspace();
+  }
+  async function addMediaFiles(id,files,si){
+    const c=byId(id);
+    let sec=si!=null?c.sections[si]:[...c.sections].reverse().find(x=>x.kind==="media");
+    const items=[];
+    for(const f of files){const file=await uploadFile(f);if(file)items.push({file,caption:""})}
+    if(!items.length)return;
+    let secs=c.sections;
+    if(!sec){sec={id:uid(),kind:"media",title:"Pictures",text:"",items:[]};secs=[...secs,sec]}
+    sec.items=[...(sec.items||[]),...items];
+    await save(id,{sections:secs});renderWorkspace();
+  }
+  function paneHtml(c){
+    const rd=modes[c.id]==="read";
+    const imgs=c.images.map(f=>`<figure><img src="/images/${W}/${f}" data-lb="1" alt=""><button class="x" data-act="delimg" data-f="${f}" aria-label="Remove image">×</button></figure>`).join("");
+    const secs=c.sections.map((s,i)=>s.kind==="media"?mediaSec(s,i,c,rd):rd
+            ?`<section class="sec" data-i="${i}">${s.title?`<h4>${esc(s.title)}</h4>`:""}<div class="read">${rendered(s.text)}</div></section>`
+            :`<section class="sec" data-i="${i}"><div class="sh"><input class="st" placeholder="Section title (optional)" value="${esc(s.title)}" aria-label="Section title"><button class="ic" data-act="up" aria-label="Move section up"${i?"":" disabled"}>↑</button><button class="ic" data-act="down" aria-label="Move section down"${i<c.sections.length-1?"":" disabled"}>↓</button><button class="ic" data-act="delsec" aria-label="Remove section">×</button></div><div class="sb"><textarea class="tx" placeholder="Write here. Type [[ to link to another card." aria-label="Section text">${esc(s.text)}</textarea><ul class="ac" hidden></ul></div></section>`).join("");
+    return `<article class="pane island ${c.id===focusId?"on":""}" data-pane="${c.id}">
+  ${coverHtml(c)}<header><span class="dot" style="background:${color(c.type)}"></span><input class="ptitle" value="${esc(c.title)}" aria-label="Title"><select class="ptype" aria-label="Type">${(TYPES.includes(c.type)?TYPES:[...TYPES,c.type]).map(t=>`<option ${t===c.type?"selected":""}>${t}</option>`).join("")}</select><button class="ic" data-act="close" aria-label="Close card">×</button></header>
+  <div class="pbody">
+    <input class="ptags" placeholder="Tags, separated by commas" value="${esc(c.tags.join(", "))}" aria-label="Tags">
+    ${okFile(c.cover)?"":`<label class="addcover">＋ Add cover picture<input type="file" class="cvin" accept="${IMGTYPES}" hidden></label>`}${c.images.length?`<div class="gallery">${imgs}</div>`:""}
+    <div class="refs"><input class="refin" type="text" placeholder="Paste a link and press Enter" aria-label="Add link"><div class="reflist">${refsHtml(c)}</div></div>
+    <div class="bar"><button data-act="mode">${rd?"Edit":"Read"}</button></div>
+    ${secs}
+    ${rd?"":`<button class="addsec" data-act="addsec">＋ Add text section</button><button class="addsec" data-act="addmedia">＋ Add media section</button>`}
+    <div class="meta"></div>
+    <div class="foot"><button class="danger" data-act="delcard">Delete card</button></div>
+  </div><span class="grip" aria-hidden="true"></span></article>`;
+  }
+  function renderMetas(){
+    ws.querySelectorAll(".pane").forEach(p=>{
+      const c=byId(p.dataset.pane),m=p.querySelector(".meta");if(!c||!m)return;
+      const back=cards.filter(x=>x.links.includes(c.id));
+      m.innerHTML=`<h3>Mentioned in (${back.length})</h3><div class="chips">${back.map(b=>`<a data-id="${b.id}">${esc(b.title)}</a>`).join("")||"<em>No other card links here yet.</em>"}</div>`
+              +(c.unresolved.length?`<h3>Mentioned here but not created yet</h3><div class="chips">${c.unresolved.map(t=>`<a class="un" data-new="${esc(t)}">${esc(t)} (create)</a>`).join("")}</div>`:"");
+    });
+  }
+  function suggestHtml(){
+    const none=!cards.length;
+    return `<div class="suggest island"><h2>${none?"Your world is empty":"Start something new"}</h2><p>${none?"Begin with one of these. Each comes with sections you can fill in, rename, or delete.":"Pick a kind of card to begin, or open one from the list on the left."}</p><div class="skinds">${KINDS.map(k=>`<button class="stile" data-kind="${k[0]}"><b><span class="dot" style="background:${color(k[0])}"></span>${k[1]}</b><em>${k[2]}</em></button>`).join("")}</div></div>`;
+  }
+  function renderWorkspace(){
+    const sc={};ws.querySelectorAll(".pane").forEach(p=>sc[p.dataset.pane]=p.querySelector(".pbody").scrollTop);
+    S.open=S.open.filter(id=>byId(id));
+    if(!S.open.length){ws.innerHTML=suggestHtml();return}
+    ws.innerHTML=S.open.map(id=>paneHtml(byId(id))).join("");
+    relayout();
+    ws.querySelectorAll(".pane").forEach(p=>{
+      const id=p.dataset.pane;p.style.setProperty("--z",zmap[id]||1);
+      const n=sc[id];if(n)p.querySelector(".pbody").scrollTop=n;
+    });
+    renderMetas();
+  }
+  function autocomplete(ta){
+    const box=ta.nextElementSibling;
+    const m=/\[\[([^\[\]\n]*)$/.exec(ta.value.slice(0,ta.selectionStart));
+    if(!m){box.hidden=true;return}
+    const self=ta.closest(".pane").dataset.pane;
+    const s=cards.filter(c=>c.id!==self&&norm(c.title).includes(norm(m[1]))).slice(0,6);
+    box.hidden=!s.length;
+    box.innerHTML=s.map(c=>`<li data-t="${esc(c.title)}">${esc(c.title)}</li>`).join("");
+    box._pick=t=>{
+      const p=ta.selectionStart;
+      const pre=ta.value.slice(0,p).replace(/\[\[[^\[\]\n]*$/,"[["+t+"]]");
+      ta.value=pre+ta.value.slice(p);ta.selectionStart=ta.selectionEnd=pre.length;
+      box.hidden=true;ta.dispatchEvent(new Event("input",{bubbles:true}));ta.focus();
+    };
+  }
+  function renderGraph(){
+    const svg=d3.select("#gsvg");svg.selectAll("*").remove();if(sim)sim.stop();
+    const box=$("graph").getBoundingClientRect(),W=box.width||600,H=box.height||400;
+    svg.attr("viewBox",[0,0,W,H]);
+    const msg=t=>svg.append("text").attr("x",W/2).attr("y",H/2).attr("text-anchor","middle").attr("class","glabel").text(t);
+    if(!cards.length)return msg("No cards yet");
+    const nodes=cards.map(c=>({id:c.id,title:c.title,type:c.type,deg:0}));
+    const idx=new Map(nodes.map(n=>[n.id,n]));
+    const links=cards.flatMap(c=>c.links.filter(t=>idx.has(t)).map(t=>({source:c.id,target:t})));
+    links.forEach(l=>{idx.get(l.source).deg++;idx.get(l.target).deg++});
+    const g=svg.append("g");
+    svg.call(d3.zoom().scaleExtent([.2,4]).on("zoom",e=>g.attr("transform",e.transform)));
+    const lk=g.append("g").attr("class","glinks").selectAll("line").data(links).join("line");
+    const nd=g.append("g").selectAll("g").data(nodes).join("g").attr("class","gnode").on("click",(e,d)=>{if(!e.defaultPrevented)openCard(d.id)});
+    nd.append("circle").attr("r",d=>6+Math.min(d.deg,8)*1.5).attr("fill",d=>color(d.type)).attr("stroke",d=>S.open.includes(d.id)?"var(--text)":"none").attr("stroke-width",3);
+    nd.append("text").attr("dy",-13).attr("text-anchor","middle").attr("class","glabel").text(d=>d.title);
+    sim=d3.forceSimulation(nodes).force("link",d3.forceLink(links).id(d=>d.id).distance(80)).force("charge",d3.forceManyBody().strength(-220)).force("center",d3.forceCenter(W/2,H/2)).force("collide",d3.forceCollide(22))
+            .on("tick",()=>{lk.attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);nd.attr("transform",d=>`translate(${d.x},${d.y})`)});
+    nd.call(d3.drag().on("start",(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y}).on("drag",(e,d)=>{d.fx=e.x;d.fy=e.y}).on("end",(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null}));
+  }
+
+  // ---------- motion: cards slide into place, grow in, and shrink away ----------
+  const REDUCE=window.matchMedia?matchMedia("(prefers-reduced-motion: reduce)"):{matches:false};
+  const EASE="cubic-bezier(.22,1,.36,1)";
+  function motion(change){
+    const can=typeof Element.prototype.animate==="function"&&!REDUCE.matches;
+    const before=new Map();
+    if(can&&!ws.hidden)ws.querySelectorAll(".pane").forEach(p=>before.set(p.dataset.pane,{r:p.getBoundingClientRect(),el:p}));
+    change();
+    if(!can)return;
+    const now=new Map([...ws.querySelectorAll(".pane")].map(p=>[p.dataset.pane,p]));
+    // Closed cards shrink and fade away as a ghost copy, so the layout doesn't have to wait.
+    for(const [id,b] of before)if(!now.has(id)){
+      const g=b.el.cloneNode(true);g.removeAttribute("data-pane");
+      Object.assign(g.style,{position:"fixed",left:b.r.left+"px",top:b.r.top+"px",width:b.r.width+"px",height:b.r.height+"px",margin:0,zIndex:20,pointerEvents:"none"});
+      document.body.append(g);
+      g.animate([{opacity:1,transform:"none"},{opacity:0,transform:"scale(.88)"}],{duration:200,easing:EASE}).onfinish=()=>g.remove();
+    }
+    for(const [id,p] of now){
+      const b=before.get(id);
+      if(!b){p.animate([{opacity:0,transform:"translate(36px,14px) scale(.9)"},{opacity:1,transform:"none"}],{duration:340,easing:EASE});continue}
+      // Cards that were already open slide (and resize) from their old spot to the new one.
+      const r=p.getBoundingClientRect();
+      if(!r.width||!r.height)continue;
+      const dx=b.r.left-r.left,dy=b.r.top-r.top,sx=b.r.width/r.width,sy=b.r.height/r.height;
+      if(Math.abs(dx)<1&&Math.abs(dy)<1&&Math.abs(sx-1)<.01&&Math.abs(sy-1)<.01)continue;
+      p.style.transformOrigin="0 0";
+      p.animate([{transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},{transform:"none"}],{duration:340,easing:EASE});
+    }
+  }
+  function setView(v){
+    view=v;ws.hidden=v!=="work";$("graph").hidden=v!=="graph";
+    renderTabs();
+    if(v==="graph")window.d3?renderGraph():$("gsvg").innerHTML="";
+    else if(spaces.list.length)relayout();
+  }
+  function renderAll(){renderTabs();renderList();renderWorkspace();if(view==="graph")renderGraph()}
+  function openCard(id){
+    motion(()=>{
+      const sp=curSpace();
+      if(!S.open.includes(id)){S.open.push(id);if(S.open.length>MAX){const gone=S.open.shift();delete sp.layout[gone]}}
+      zTop++;zmap[id]=zTop;
+      focusId=id;view="work";setView("work");renderAll();saveSpaces();
+    });
+    ws.querySelector(`[data-pane="${id}"]`)?.scrollIntoView({block:"nearest"});
+  }
+  const closePane=id=>motion(()=>{
+    const sp=curSpace();
+    S.open=S.open.filter(x=>x!==id);delete sp.layout[id];
+    if(focusId===id)focusId=S.open.at(-1)??null;
+    saveSpaces();renderAll();
+  });
+  const secIdx=el=>+el.closest(".sec").dataset.i;
+
+  // ---------- events ----------
+  document.addEventListener("click",async e=>{
+    const a=e.target.closest("[data-id],[data-new]");if(!a)return;
+    if(a.dataset.new!==undefined){const c=await createCard(a.dataset.new);if(c)openCard(c.id)}
+    else openCard(a.dataset.id);
+  });
+  $("wtabs").addEventListener("click",e=>{
+    const t=e.target.closest(".wtab"),b=e.target.closest("[data-wact]");if(!t||!b)return;
+    if(b.dataset.wact==="del")delSpace(t.dataset.ws);else switchSpace(t.dataset.ws);
+  });
+  $("wtabs").addEventListener("dblclick",e=>{
+    const b=e.target.closest(".wl");if(!b)return;
+    const t=b.closest(".wtab"),s=spaces.list.find(x=>x.id===t.dataset.ws);if(!s)return;
+    const i=document.createElement("input");
+    i.className="wren";i.value=s.name;i.maxLength=30;i.setAttribute("aria-label","Workspace name");
+    b.replaceWith(i);i.focus();i.select();
+    let done=false;
+    const fin=ok=>{if(done)return;done=true;if(ok&&i.value.trim()){s.name=i.value.trim();saveSpaces()}renderTabs()};
+    i.onblur=()=>fin(true);
+    i.onkeydown=ev=>{if(ev.key==="Enter")fin(true);if(ev.key==="Escape")fin(false)};
+  });
+  $("wAdd").onclick=addSpace;
+  $("tidy").onclick=()=>motion(()=>{curSpace().layout={};saveSpaces();renderWorkspace()});
+  ws.addEventListener("click",e=>{const t=e.target.closest(".stile");if(t)newCard(t.dataset.kind)});
+  ws.addEventListener("input",e=>{
+    const p=e.target.closest(".pane");if(!p)return;
+    const id=p.dataset.pane,c=byId(id);
+    if(e.target.matches(".tx")){c.sections[secIdx(e.target)].text=e.target.value;autocomplete(e.target);scheduleSave(id)}
+    else if(e.target.matches(".st")){c.sections[secIdx(e.target)].title=e.target.value;scheduleSave(id)}
+      else if(e.target.matches(".mcap")){const it=c.sections[secIdx(e.target)].items[+e.target.dataset.k];if(it){it.caption=e.target.value;scheduleSave(id)}}
+  });
+  ws.addEventListener("change",async e=>{
+    const p=e.target.closest(".pane");if(!p)return;
+    const id=p.dataset.pane,t=e.target;
+    if(t.matches(".ptitle")){if(!await save(id,{title:t.value}))t.value=byId(id).title;renderList();renderWorkspace()}
+    else if(t.matches(".ptype")){await save(id,{type:t.value});renderList();renderWorkspace()}
+    else if(t.matches(".ptags")){await save(id,{tags:t.value.split(",").map(s=>s.trim()).filter(Boolean)});renderList()}
+    else if(t.matches(".cvin")){const f=t.files[0];t.value="";if(f)setCover(id,f)}
+      else if(t.matches(".mediain")){const fl=[...t.files],si=secIdx(t);t.value="";addMediaFiles(id,fl,si)}
+  });
+  ws.addEventListener("pointerdown",e=>{const p=e.target.closest(".pane");if(p)focusPane(p)},true);
+  ws.addEventListener("focusin",e=>{const p=e.target.closest(".pane");if(p)focusPane(p)});
+  ws.addEventListener("keydown",e=>{
+    if(e.key==="Tab"&&e.target.matches(".tx")){const b=e.target.nextElementSibling;if(!b.hidden){e.preventDefault();b._pick(b.firstChild.dataset.t)}}
+    if(e.key==="Enter"&&e.target.matches(".refin")){
+      e.preventDefault();
+      const id=e.target.closest(".pane").dataset.pane,v=e.target.value;
+      if(v.trim())addRef(id,v).then(ok=>{if(ok)ws.querySelector(`[data-pane="${id}"] .refin`)?.focus()});
+    }
+  });
+  ws.addEventListener("paste",e=>{
+    if(!e.target.matches(".refin"))return;
+    const t=(e.clipboardData||window.clipboardData).getData("text");
+    if(!parseUrl(t))return;
+    e.preventDefault();
+    const id=e.target.closest(".pane").dataset.pane;
+    addRef(id,t).then(ok=>{if(ok)ws.querySelector(`[data-pane="${id}"] .refin`)?.focus()});
+  });
+  ws.addEventListener("keyup",e=>{if(e.target.matches(".tx")&&!["Tab","Enter"].includes(e.key))autocomplete(e.target)});
+  ws.addEventListener("mousedown",e=>{const li=e.target.closest(".ac li");if(li){e.preventDefault();li.parentNode._pick(li.dataset.t)}});
+  ws.addEventListener("click",e=>{
+    const p=e.target.closest(".pane");if(!p)return;
+    if(e.target.dataset.lb){$("lb").querySelector("img").src=e.target.src;$("lb").showModal();return}
+    const b=e.target.closest("[data-act]");if(!b)return;
+    const id=p.dataset.pane,c=byId(id),act=b.dataset.act,sec=b.closest(".sec"),i=sec?+sec.dataset.i:-1;
+    const touch=()=>{scheduleSave(id);renderWorkspace()};
+    if(act==="close")closePane(id);
+    else if(act==="mode"){modes[id]=modes[id]==="read"?"edit":"read";renderWorkspace()}
+    else if(act==="addsec"){c.sections.push({id:uid(),title:"",text:""});touch();[...ws.querySelectorAll(`[data-pane="${id}"] .tx`)].at(-1)?.focus()}
+    else if(act==="up"&&i>0){[c.sections[i-1],c.sections[i]]=[c.sections[i],c.sections[i-1]];touch()}
+    else if(act==="down"&&i<c.sections.length-1){[c.sections[i+1],c.sections[i]]=[c.sections[i],c.sections[i+1]];touch()}
+    else if(act==="delsec"){
+      const s=c.sections[i],del=()=>{c.sections.splice(i,1);if(!c.sections.length)c.sections.push({id:uid(),title:"",text:""});touch()};
+      s.text||s.title||(s.items&&s.items.length)?arm(b,"Sure?",del):del();
+    }
+    else if(act==="addmedia"){c.sections.push({id:uid(),kind:"media",title:"",text:"",items:[]});touch()}
+    else if(act==="delcover")arm(b,"Sure?",()=>removeCover(id));
+    else if(act==="delitem"){
+      const k=+b.dataset.k;
+      arm(b,"Sure?",async()=>{const it=c.sections[i].items[k];c.sections[i].items.splice(k,1);await save(id,{sections:c.sections});if(it&&okFile(it.file)&&!usedAnywhere(it.file))dropFile(it.file);renderWorkspace()});
+    }
+    else if(act==="delimg")arm(b,"Sure?",()=>removeImage(id,b.dataset.f));
+    else if(act==="delref")removeRef(id,b.dataset.r);
+    else if(act==="delcard")arm(b,"Click again to delete",()=>removeCard(id));
+  });
+  ws.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files"))e.preventDefault()});
+  ws.addEventListener("drop",e=>{
+    const p=e.target.closest(".pane");if(!p||!e.dataTransfer.files.length)return;
+    e.preventDefault();
+    const pid=p.dataset.pane,fl=[...e.dataTransfer.files].filter(f=>f.type.startsWith("image/"));
+    (async()=>{if(!byId(pid).cover&&fl.length)await setCover(pid,fl.shift());if(fl.length)await addMediaFiles(pid,fl)})();
+  });
+
+  // drag a card by its title bar, resize it from the bottom-right corner
+  ws.addEventListener("pointerdown",e=>{
+    if(e.button!==0||matchMedia("(max-width:900px)").matches)return;
+    const grip=e.target.closest(".grip"),head=e.target.closest(".pane>header");
+    if(!grip&&!head)return;
+    if(head&&e.target.closest("input,select,button,textarea"))return;
+    const p=e.target.closest(".pane"),id=p.dataset.pane,{W,H}=wsSize();
+    const r0={x:p.offsetLeft,y:p.offsetTop,w:p.offsetWidth,h:p.offsetHeight};
+    const sx=e.clientX,sy=e.clientY,el=grip||head;
+    let moved=false;
+    el.setPointerCapture(e.pointerId);
+    p.classList.add("dragging");
+    const mv=ev=>{
+      const dx=ev.clientX-sx,dy=ev.clientY-sy;
+      if(!moved&&Math.hypot(dx,dy)<4)return;
+      moved=true;
+      place(p,clampRect(grip?{...r0,w:r0.w+dx,h:r0.h+dy}:{...r0,x:r0.x+dx,y:r0.y+dy},W,H));
+    };
+    const up=()=>{
+      el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);
+      p.classList.remove("dragging");
+      if(!moved)return;
+      const z=wsSize();
+      curSpace().layout[id]={x:r4(p.offsetLeft/z.W),y:r4(p.offsetTop/z.H),w:r4(p.offsetWidth/z.W),h:r4(p.offsetHeight/z.H)};
+      saveSpaces();
+    };
+    el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+  });
+  addEventListener("resize",()=>{if(view==="work"&&spaces.list.length)relayout()});
+
+  $("lb").onclick=()=>$("lb").close();
+  $("tGraph").onclick=()=>setView("graph");
+  $("q").oninput=e=>{q=e.target.value;renderList()};
+  $("new").onclick=()=>newCard("note");
+  // backup dialog
+  $("backup").onclick=()=>{$("bk").value=JSON.stringify({version:1,exportedAt:new Date().toISOString(),cards},null,2);$("dlg").showModal();$("bk").select()};
+  $("bClose").onclick=()=>$("dlg").close();
+  async function doImport(replace){
+    try{
+      const data=JSON.parse($("bk").value);
+      if(!data||!Array.isArray(data.cards))throw new Error("That doesn’t look like a backup.");
+      const incoming=data.cards.map(c=>normalize(c));
+      for(const c of incoming)if(!c.id||!c.title||!TYPES.includes(c.type))throw new Error("A card in the backup is missing an id, title, or valid type.");
+      if(replace)await dbClear();
+      const map=new Map((replace?[]:cards).map(c=>[c.id,c]));
+      incoming.forEach(c=>map.set(c.id,c));
+      const all=[...map.values()];recompute(all);await dbPut(all);
+      await reload();S.open=cards[0]?[cards[0].id]:[];curSpace().layout={};focusId=S.open[0]??null;saveSpaces();renderAll();$("dlg").close();toast(`Imported ${incoming.length} cards.`);
+    }catch(err){toast(err.message)}
+  }
+  $("bMerge").onclick=()=>doImport(false);
+  twice($("bRep"),"Click again to replace everything",()=>doImport(true));
+
+  // ---------- start ----------
+  (async()=>{
+    await openDb();await reload();
+    initSpaces(spacesRaw);
+    focusId=S.open.at(-1)??null;renderAll();
+    if(!spacesRaw)saveSpaces();
+  })();
+</script>
+</body>
+</html>
