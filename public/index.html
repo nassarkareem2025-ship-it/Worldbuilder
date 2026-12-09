@@ -5,97 +5,21 @@
   <title>Worldbuilder</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script src="/theme.js"></script>
-  <style>
-    :root{--bg:#dde7e4;--bg2:#cddbd7;--panel:#fbfdfc;--text:#1a2826;--mute:#5d726c;--line:#d5e0dc;--accent:#2f7d6d;--onacc:#fff;--soft:#e8f2ef;--danger:#b3372f;--shadow:0 10px 30px rgba(18,45,40,.10),0 1px 2px rgba(18,45,40,.06);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-    @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1211;--bg2:#101c1b;--panel:#141f1e;--text:#e1ece9;--mute:#8fa6a0;--line:#2a3d3a;--accent:#5fc2ab;--onacc:#0c1f1b;--soft:#1b2f2c;--danger:#e0675e;--shadow:0 10px 30px rgba(0,0,0,.4);color-scheme:dark}}
-    :root[data-theme="dark"]{--bg:#0a1211;--bg2:#101c1b;--panel:#141f1e;--text:#e1ece9;--mute:#8fa6a0;--line:#2a3d3a;--accent:#5fc2ab;--onacc:#0c1f1b;--soft:#1b2f2c;--danger:#e0675e;--shadow:0 10px 30px rgba(0,0,0,.4);color-scheme:dark}
-    html{scroll-padding-top:env(safe-area-inset-top,0px)}
-    *{box-sizing:border-box}
-    [hidden]{display:none!important}
-    html,body{height:100%;margin:0}
-    body{background:linear-gradient(160deg,var(--bg),var(--bg2)) fixed;color:var(--text);font:15px/1.5 var(--fu)}
-    h1,h2,h3,h4{margin:0}
-    button,select,input,textarea{font:inherit;color:inherit;background:var(--soft);border:1px solid transparent;border-radius:12px;padding:7px 12px}
-    button{cursor:pointer;border-radius:999px;transition:border-color .15s}
-    button:hover{border-color:var(--accent)}
-    button.on,button.pri{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
-    button.danger{color:var(--danger)}
-    button:disabled{opacity:.35;cursor:default}
-    :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-    .island{background:var(--panel);border-radius:22px;box-shadow:var(--shadow)}
-    .sp{flex:1}
-    .row{display:flex;gap:6px;align-items:center}
-    .wrap{max-width:960px;margin:0 auto;padding:48px 20px}
-    .wrap h1{font:600 40px var(--fh)}
-    .sub{color:var(--mute);margin:6px 0 26px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-    .tile{padding:18px;display:flex;flex-direction:column;gap:8px;min-height:150px;transition:transform .15s}
-    .tile[data-id]{cursor:pointer}
-    .tile[data-id]:hover{transform:translateY(-3px)}
-    .tile h2{font:600 21px var(--fh);word-break:break-word}
-    .tile p{margin:0;color:var(--mute);font-size:13px}
-    .tile .row{margin-top:auto;padding-top:10px;flex-wrap:wrap}
-    .tile.new{box-shadow:none;border:2px dashed var(--line)}
-    .rn{width:100%;font:600 18px var(--fh)}
-    #msg{color:var(--danger);min-height:1.5em;margin-top:14px}
-  </style>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/home.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="row" style="justify-content:space-between"><h1>Worldbuilder</h1><div class="row"><button id="peekBtn" title="Hide the worlds to look at the background (Esc to bring them back)">Show background</button><button id="appBtn">Appearance</button></div></div>
-  <p class="sub" id="sub">Choose a world to keep building, or start a new one.</p>
-  <div class="grid" id="grid"></div>
-  <div id="msg" role="status"></div>
+<div class="corner"><button id="peekBtn" title="Hide the worlds to look at the background (Esc to bring them back)">Show background</button><button id="appBtn">Appearance</button></div>
+<div class="home">
+  <div class="col">
+    <h1 id="head">?</h1>
+    <div id="grid"></div>
+    <div class="sep" id="sep" hidden></div>
+    <div class="acts" id="acts"></div>
+    <div id="msg" role="status"></div>
+  </div>
 </div>
-<script>
-  const $=id=>document.getElementById(id);
-  const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const say=m=>$("msg").textContent=m;
-  const api=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error((await r.text())||r.status);return r.json()};
-  const send=(method,body)=>({method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const go=id=>location.href="/world.html?w="+id;
-  let worlds=[];
+<script type="module" src="/js/home.js"></script>
 
-  async function load(){
-    try{worlds=await api("/api/worlds");say("")}
-    catch(e){worlds=[];say("Can’t reach the local server. Check that “node server.js” is still running.")}
-    render();
-  }
-  function render(){
-    $("sub").textContent=worlds.length?"Choose a world to keep building, or start a new one.":"No worlds yet. Name your first one to get started.";
-    $("grid").innerHTML=`<form class="tile new island"><h2>New world</h2><input id="nn" placeholder="Name your world" maxlength="80" aria-label="World name"><button class="pri">Create world</button></form>`
-            +worlds.map(w=>`<article class="tile island" data-id="${w.id}" tabindex="0"><h2>${esc(w.name)}</h2><p>${w.cardCount} card${w.cardCount===1?"":"s"} · edited ${new Date(w.updatedAt).toLocaleDateString()}</p><div class="row"><button data-act="open" class="pri">Open</button><button data-act="rename">Rename</button><button data-act="del" class="danger">Delete</button></div></article>`).join("");
-  }
-
-  document.addEventListener("submit",async e=>{
-    e.preventDefault();
-    const n=$("nn").value.trim();if(!n)return $("nn").focus();
-    try{go((await api("/api/worlds",send("POST",{name:n}))).id)}catch(err){say(err.message)}
-  });
-
-  $("grid").addEventListener("click",async e=>{
-    const t=e.target.closest(".tile[data-id]");if(!t||e.target.closest("input"))return;
-    const id=t.dataset.id,act=e.target.dataset.act,b=e.target;
-    if(act==="rename"){
-      const h=t.querySelector("h2"),w=worlds.find(x=>x.id===id);
-      h.innerHTML=`<input class="rn" value="${esc(w.name)}" maxlength="80" aria-label="World name">`;
-      const i=h.firstChild;i.focus();i.select();
-      i.onblur=async()=>{
-        try{if(i.value.trim()&&i.value.trim()!==w.name)await api("/api/worlds/"+id,send("PATCH",{name:i.value}))}catch(err){say(err.message)}
-        load();
-      };
-      i.onkeydown=ev=>{if(ev.key==="Enter")i.blur();if(ev.key==="Escape"){i.onblur=null;render()}};
-      return;
-    }
-    if(act==="del"){
-      if(b.dataset.armed){try{await api("/api/worlds/"+id,{method:"DELETE"})}catch(err){say(err.message)}load()}
-      else{b.dataset.armed=1;b.textContent="Click again to delete";setTimeout(()=>{delete b.dataset.armed;b.textContent="Delete"},3000)}
-      return;
-    }
-    go(id);
-  });
-  $("grid").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches(".tile[data-id]"))go(e.target.dataset.id)});
-  load();
-</script>
 </body>
 </html>

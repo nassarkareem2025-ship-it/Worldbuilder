@@ -1,0 +1,47 @@
+import { bindPaneEvents } from "./pane-events.js";
+import { bindTabs } from "./tabs.js";
+import { bindToolbar } from "./toolbar.js";
+import { bindViews } from "./views.js";
+import { bindSidebar } from "./sidebar.js";
+import { bindBackup } from "./backup.js";
+import { bindFolders } from "./folders.js";
+import { bindIconChooser } from "./icon-chooser.js";
+import { bindMenus } from "./menus.js";
+import { bindDocuments } from "./documents.js";
+import { bindDocExport } from "./doc-export.js";
+import { bindSettings } from "./settings.js";
+import { bindTransfer } from "./transfer.js";
+import { bindAssets } from "./assets.js";
+import { S, state } from "./state.js";
+import { loadTabler, okIcon } from "./icons.js";
+import { openDb } from "./storage.js";
+import { reload } from "./cards.js";
+import { initSpaces, saveSpaces } from "./tabs.js";
+import { renderAll } from "./views.js";
+import { openDoc } from "./documents.js";
+
+bindPaneEvents();
+bindTabs();
+bindToolbar();
+bindViews();
+bindSidebar();
+bindBackup();
+bindFolders();
+bindIconChooser();
+bindMenus();
+bindDocuments();
+bindDocExport();
+bindSettings();
+bindTransfer();
+bindAssets();
+
+(async () => {
+  await openDb();
+  await reload();
+  initSpaces(state.spacesRaw);
+  state.focusId = S.open.at(-1) ?? null;
+  renderAll();
+  if (!state.spacesRaw) saveSpaces();
+  if (state.cards.some((c) => okIcon(c.icon))) loadTabler().then(() => renderAll());
+  if (state.spaces.split && state.spaces.docTabs.length) openDoc(state.spaces.docTabs.at(-1), true);
+})();
