@@ -68,7 +68,7 @@ async function load() {
   }
 }
 function render() {
-  $("head").textContent = worlds.length ? "Where to?" : "Welcome";
+  $("head").textContent = worlds.length ? "Welcome back" : "Welcome";
   $("grid").innerHTML = worlds
     .map(
       (w) =>

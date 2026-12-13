@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { $ } from "./dom.js";
-import { normalize } from "./model.js";
+import { normalize, WORLDS_PAGE } from "./model.js";
 import { toast } from "./ui.js";
 import { loadDocs } from "./documents.js";
 import { worldId } from "./world.js";
@@ -12,7 +12,7 @@ export async function openDb() {
   try {
     const m = await fetch("/api/worlds/" + worldId);
     if (m.status === 404) {
-      location.replace("/");
+      location.replace(WORLDS_PAGE);
       return;
     }
     const info = await m.json();

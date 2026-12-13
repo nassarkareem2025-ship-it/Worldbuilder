@@ -52,7 +52,7 @@ export function suggestHtml() {
     feat = `<button class="wfeat${img ? "" : " plain"}" ${top.k === "c" ? `data-wc="${top.id}"` : `data-wd="${top.id}"`}${img ? ` style="background-image:url(/images/${worldId}/${img})"` : ""}><small>Pick up where you left off · ${esc(kind)}</small><strong>${esc(top.t)}</strong><em>${esc(ex)}</em></button>`;
   }
   return (
-    `<div class="suggest island"><div class="welcome"><h2>Welcome back</h2><p class="wsub">${esc($("wname").textContent || "Your world")}</p>` +
+    `<div class="suggest island"><div class="welcome"><h2>${esc($("wname").textContent || "Your world")}</h2>` +
     `<div class="wstats"><div class="wstat"><b>${n(words)}</b><span>words</span></div><div class="wstat"><b>${n(real.length)}</b><span>${real.length === 1 ? "card" : "cards"}</span></div><div class="wstat"><b>${n(conns)}</b><span>${conns === 1 ? "connection" : "connections"}</span></div></div>` +
     `<div class="wcols"><div>${feat}</div><div><h3>Recent</h3><div class="wrecent">${rows}</div></div></div>` +
     `<div class="wquick"><button data-wq="card">${svg("file-text")} New card</button><button data-wq="doc">${svg("file-text")} New document</button><button data-wq="graph">Graph</button><button data-wq="assets">Assets</button></div></div></div>`

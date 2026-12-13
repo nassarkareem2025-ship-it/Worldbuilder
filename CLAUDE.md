@@ -61,3 +61,18 @@ God function/class, long parameter list, duplicated code, deep nesting, global m
 ## UI conventions
 - Small, subtle icons (stroke 1.6, reduced opacity, brighten on hover). Keyboard accessible controls with labels. Respect `prefers-reduced-motion`.
 - UI wording says "tab" (not "workspace"). Buttons use plain, short labels.
+
+## Project context
+- Personal worldbuilding app modeled on vvd.world (card-based lore tool), for the owner's own use and for worldbuilding in general. Not a public product.
+- Run locally: `node server.js` (default http://localhost:3000, set `PORT` to change). Editor is WebStorm. The owner works on a desktop PC and a laptop, each with its own copy in `WebstormProjects/Worldbuilder`.
+- Data model: one JSON file per world in `data/worlds/<id>.json` (cards, tabs, documents). Images in `data/images/<worldId>/`, theme backgrounds in `data/backgrounds/`. Daily backups. Cards have a type, title, tags, aliases, sections (text or media), cover, refs, and links stored by card ID. Folders are cards of type `folder`.
+- Linking: explicit `[[Title]]` mentions plus automatic linking of any card title or alias in the text. Linked words must always display as plain underlined text, never with `[[ ]]` visible. While editing, linked words stay underlined with spellcheck off.
+- UI: home page lists worlds; each world opens in a workspace of up to 4 open cards (a fifth closes the first), with tabs, read/edit modes (read is the default), graph view, assets view, welcome view with simple stats, settings menu (backup, appearance, import/export), and picture-background themes with choosable fonts.
+- Visual style: modern, rounded, island-style panels; subtle icons.
+- Large `.bak-*` files in the repo root are old safety copies. Do not edit them; they can be deleted once the owner is happy.
+
+## Working preferences
+- Explain the approach conceptually before writing code. No Minecraft analogies.
+- All code must meet the standards above (senior-level, SOLID, no god functions, security first), for existing code as well as new code.
+- Known debt: a few functions still exceed 20 lines (`renderGraph`, `bindAssets`, `bindDocuments`, `runImport`, `bindSidebar`). Refactor these next.
+- Do not commit or push to git without an explicit yes.

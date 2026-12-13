@@ -1,0 +1,42 @@
+.landing {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+}
+.hero {
+  width: min(560px, 100%);
+  padding: 48px 40px;
+  text-align: center;
+}
+.hero h1 {
+  font: 700 44px var(--fh);
+  margin: 0 0 14px;
+}
+.hero p {
+  margin: 0 0 32px;
+  color: var(--mute);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.cta {
+  display: inline-block;
+  padding: 16px 36px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--onacc);
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+.cta:hover {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta {
+    transition: none;
+  }
+}

@@ -1,4 +1,8 @@
+
 import { uid } from "./util.js";
+
+/** The page that lists all worlds. */
+export const WORLDS_PAGE = "/worlds.html";
 
 export const TYPES = [
   "character",
