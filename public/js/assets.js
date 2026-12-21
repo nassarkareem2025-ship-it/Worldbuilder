@@ -73,80 +73,107 @@ async function uploadAssets(files) {
   renderAssets();
 }
 
-export function bindAssets() {
-  $("aUp").onclick = () => $("aFile").click();
-  $("adrop").onclick = () => $("aFile").click();
+const DELETE_CONFIRM_MS = 3500;
+
+function bindFilePicker() {
+  const choose = () => $("aFile").click();
+  $("aUp").onclick = choose;
+  $("adrop").onclick = choose;
   $("adrop").onkeydown = (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      $("aFile").click();
-    }
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    choose();
   };
   $("aFile").onchange = (e) => {
-    const f = e.target.files;
-    if (f && f.length) uploadAssets(f);
+    if (e.target.files?.length) uploadAssets(e.target.files);
     e.target.value = "";
   };
-  $("assets").addEventListener("dragover", (e) => {
-    if ([...(e.dataTransfer?.types || [])].includes("Files")) {
-      e.preventDefault();
-      $("adrop").classList.add("over");
-    }
-  });
-  $("assets").addEventListener("dragleave", (e) => {
-    if (!$("assets").contains(e.relatedTarget)) $("adrop").classList.remove("over");
-  });
-  $("assets").addEventListener("drop", (e) => {
+}
+
+function bindFileDrop() {
+  const area = $("assets");
+  const highlight = (on) => $("adrop").classList.toggle("over", on);
+  area.addEventListener("dragover", (e) => {
+    if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
     e.preventDefault();
-    $("adrop").classList.remove("over");
+    highlight(true);
+  });
+  area.addEventListener("dragleave", (e) => {
+    if (!area.contains(e.relatedTarget)) highlight(false);
+  });
+  area.addEventListener("drop", (e) => {
+    e.preventDefault();
+    highlight(false);
     if (e.dataTransfer?.files?.length) uploadAssets(e.dataTransfer.files);
   });
-  $("agrid").addEventListener("click", async (e) => {
-    const card = e.target.closest(".asset");
-    if (!card) return;
-    const f = card.dataset.f;
-    if (e.target.dataset.alb) {
-      $("lb").querySelector("img").src = e.target.src;
-      $("lb").showModal();
-      return;
-    }
-    const b = e.target.closest("[data-aact]");
-    if (!b) return;
-    if (b.dataset.aact === "cover") {
-      if (!state.focusId || !byId(state.focusId)) return;
-      await save(state.focusId, { cover: f });
-      toast(`Cover set on “${byId(state.focusId).title}”.`);
-      renderAssets();
-      renderWorkspace();
-    } else if (b.dataset.aact === "del") {
-      const u = usersOf(f);
-      if (b.dataset.armed !== "1") {
-        b.dataset.armed = "1";
-        b.textContent = u.length
-          ? `Used on ${u.length} ${u.length === 1 ? "card" : "cards"}. Delete anyway?`
-          : "Sure?";
-        setTimeout(() => {
-          if (b.isConnected) {
-            b.dataset.armed = "";
-            b.textContent = "Delete";
-          }
-        }, 3500);
-        return;
-      }
-      for (const c of u) {
-        const patch = {};
-        if (c.cover === f) patch.cover = null;
-        if ((c.images || []).includes(f)) patch.images = c.images.filter((x) => x !== f);
-        if (JSON.stringify(c.sections).includes(f))
-          patch.sections = c.sections.map((s) =>
-            s.kind === "media" ? { ...s, items: (s.items || []).filter((it) => it.file !== f) } : s,
-          );
-        if (Object.keys(patch).length) await save(c.id, patch);
-      }
-      await dropFile(f);
-      toast("Picture deleted.");
-      renderAssets();
-      renderWorkspace();
-    }
-  });
+}
+
+function refresh() {
+  renderAssets();
+  renderWorkspace();
+}
+
+async function useAsCover(file) {
+  if (!state.focusId || !byId(state.focusId)) return;
+  await save(state.focusId, { cover: file });
+  toast(`Cover set on “${byId(state.focusId).title}”.`);
+  refresh();
+}
+
+function askToDelete(button, userCount) {
+  button.dataset.armed = "1";
+  button.textContent = userCount
+    ? `Used on ${userCount} ${userCount === 1 ? "card" : "cards"}. Delete anyway?`
+    : "Sure?";
+  setTimeout(() => {
+    if (!button.isConnected) return;
+    button.dataset.armed = "";
+    button.textContent = "Delete";
+  }, DELETE_CONFIRM_MS);
+}
+
+/** The changes that take a picture off a card. */
+function withoutPicture(card, file) {
+  const patch = {};
+  if (card.cover === file) patch.cover = null;
+  if ((card.images || []).includes(file)) patch.images = card.images.filter((x) => x !== file);
+  if (JSON.stringify(card.sections).includes(file))
+    patch.sections = card.sections.map((s) =>
+      s.kind === "media" ? { ...s, items: (s.items || []).filter((it) => it.file !== file) } : s,
+    );
+  return patch;
+}
+
+async function deleteAsset(button, file) {
+  const users = usersOf(file);
+  if (button.dataset.armed !== "1") return askToDelete(button, users.length);
+  for (const card of users) {
+    const patch = withoutPicture(card, file);
+    if (Object.keys(patch).length) await save(card.id, patch);
+  }
+  await dropFile(file);
+  toast("Picture deleted.");
+  refresh();
+}
+
+const ASSET_ACTIONS = { cover: (button, file) => useAsCover(file), del: deleteAsset };
+
+function enlarge(image) {
+  $("lb").querySelector("img").src = image.src;
+  $("lb").showModal();
+}
+
+function onGridClick(e) {
+  const tile = e.target.closest(".asset");
+  if (!tile) return;
+  if (e.target.dataset.alb) return enlarge(e.target);
+  const button = e.target.closest("[data-aact]");
+  if (button) ASSET_ACTIONS[button.dataset.aact]?.(button, tile.dataset.f);
+}
+
+/** Wires up the assets view. */
+export function bindAssets() {
+  bindFilePicker();
+  bindFileDrop();
+  $("agrid").addEventListener("click", onGridClick);
 }

@@ -15,52 +15,42 @@ async function storeUpload(req, store, maxBytes) {
   return store.save(bytes, type.extension);
 }
 
-/** Routes for pictures uploaded to a world, and for theme backgrounds. */
-function imageRoutes({ config, worlds, worldImages, backgrounds }) {
-  const { imageBytes } = config.limits;
-  const worldCollection = new RegExp(`^/api/worlds/${WORLD}/images$`);
-  const backgroundCollection = /^\/api\/backgrounds$/;
-
+/** Pictures uploaded to one world. */
+function worldImageRoutes({ config, worlds, worldImages }) {
+  const collection = new RegExp(`^/api/worlds/${WORLD}/images$`);
+  const storeFor = (id) => {
+    worlds.assertExists(id);
+    return worldImages.forWorld(id);
+  };
+  const list = ({ res, params }) => sendJson(res, { images: storeFor(params.id).list() });
+  const upload = async ({ req, res, params }) =>
+    sendJson(res, { file: await storeUpload(req, storeFor(params.id), config.limits.imageBytes) });
+  const remove = ({ res, params }) => {
+    storeFor(params.id).remove(params.file);
+    sendJson(res, OK);
+  };
   return [
-    {
-      method: "GET",
-      pattern: worldCollection,
-      handler: ({ res, params }) => {
-        worlds.assertExists(params.id);
-        sendJson(res, { images: worldImages.forWorld(params.id).list() });
-      },
-    },
-    {
-      method: "POST",
-      pattern: worldCollection,
-      handler: async ({ req, res, params }) => {
-        worlds.assertExists(params.id);
-        sendJson(res, { file: await storeUpload(req, worldImages.forWorld(params.id), imageBytes) });
-      },
-    },
-    {
-      method: "DELETE",
-      pattern: new RegExp(`^/api/worlds/${WORLD}/images/${FILE}$`),
-      handler: ({ res, params }) => {
-        worlds.assertExists(params.id);
-        worldImages.forWorld(params.id).remove(params.file);
-        sendJson(res, OK);
-      },
-    },
-    {
-      method: "POST",
-      pattern: backgroundCollection,
-      handler: async ({ req, res }) => sendJson(res, { file: await storeUpload(req, backgrounds, imageBytes) }),
-    },
-    {
-      method: "DELETE",
-      pattern: new RegExp(`^/api/backgrounds/${FILE}$`),
-      handler: ({ res, params }) => {
-        backgrounds.remove(params.file);
-        sendJson(res, OK);
-      },
-    },
+    { method: "GET", pattern: collection, handler: list },
+    { method: "POST", pattern: collection, handler: upload },
+    { method: "DELETE", pattern: new RegExp(`^/api/worlds/${WORLD}/images/${FILE}$`), handler: remove },
   ];
 }
+
+/** Pictures used by custom themes. */
+function backgroundRoutes({ config, backgrounds }) {
+  const upload = async ({ req, res }) =>
+    sendJson(res, { file: await storeUpload(req, backgrounds, config.limits.imageBytes) });
+  const remove = ({ res, params }) => {
+    backgrounds.remove(params.file);
+    sendJson(res, OK);
+  };
+  return [
+    { method: "POST", pattern: /^\/api\/backgrounds$/, handler: upload },
+    { method: "DELETE", pattern: new RegExp(`^/api/backgrounds/${FILE}$`), handler: remove },
+  ];
+}
+
+/** Routes for pictures uploaded to a world, and for theme backgrounds. */
+const imageRoutes = (dependencies) => [...worldImageRoutes(dependencies), ...backgroundRoutes(dependencies)];
 
 module.exports = { imageRoutes };

@@ -49,65 +49,63 @@ const REDUCE = window.matchMedia
   ? matchMedia("(prefers-reduced-motion: reduce)")
   : { matches: false };
 const EASE = "cubic-bezier(.22,1,.36,1)";
+const FADE_OUT_MS = 200;
+const MOVE_MS = 340;
+
+const paneElements = () => [...ws.querySelectorAll(".pane")];
+
+const measurePanes = () =>
+  new Map(paneElements().map((p) => [p.dataset.pane, { r: p.getBoundingClientRect(), el: p }]));
+
+// Closed cards shrink and fade away as a ghost copy, so the layout doesn't have to wait.
+function fadeOutGhost({ r, el }) {
+  const ghost = el.cloneNode(true);
+  ghost.removeAttribute("data-pane");
+  Object.assign(ghost.style, {
+    position: "fixed",
+    left: r.left + "px",
+    top: r.top + "px",
+    width: r.width + "px",
+    height: r.height + "px",
+    margin: 0,
+    zIndex: 20,
+    pointerEvents: "none",
+  });
+  document.body.append(ghost);
+  const frames = [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.88)" }];
+  ghost.animate(frames, { duration: FADE_OUT_MS, easing: EASE }).onfinish = () => ghost.remove();
+}
+
+function appear(pane) {
+  const frames = [{ opacity: 0, transform: "translate(36px,14px) scale(.9)" }, { opacity: 1, transform: "none" }];
+  pane.animate(frames, { duration: MOVE_MS, easing: EASE });
+}
+
+// Cards that were already open slide (and resize) from their old spot to the new one.
+function slideFrom(pane, old) {
+  const r = pane.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const [dx, dy] = [old.left - r.left, old.top - r.top];
+  const [sx, sy] = [old.width / r.width, old.height / r.height];
+  if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return;
+  pane.style.transformOrigin = "0 0";
+  pane.animate(
+    [{ transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` }, { transform: "none" }],
+    { duration: MOVE_MS, easing: EASE },
+  );
+}
+
+/** Runs a layout change, animating the cards that open, close or move because of it. */
 export function motion(change) {
-  const can = typeof Element.prototype.animate === "function" && !REDUCE.matches;
-  const before = new Map();
-  if (can && !ws.hidden)
-    ws.querySelectorAll(".pane").forEach((p) =>
-      before.set(p.dataset.pane, { r: p.getBoundingClientRect(), el: p }),
-    );
+  const animated = typeof Element.prototype.animate === "function" && !REDUCE.matches;
+  const before = animated && !ws.hidden ? measurePanes() : new Map();
   change();
-  if (!can) return;
-  const now = new Map([...ws.querySelectorAll(".pane")].map((p) => [p.dataset.pane, p]));
-  // Closed cards shrink and fade away as a ghost copy, so the layout doesn't have to wait.
-  for (const [id, b] of before)
-    if (!now.has(id)) {
-      const g = b.el.cloneNode(true);
-      g.removeAttribute("data-pane");
-      Object.assign(g.style, {
-        position: "fixed",
-        left: b.r.left + "px",
-        top: b.r.top + "px",
-        width: b.r.width + "px",
-        height: b.r.height + "px",
-        margin: 0,
-        zIndex: 20,
-        pointerEvents: "none",
-      });
-      document.body.append(g);
-      g.animate(
-        [
-          { opacity: 1, transform: "none" },
-          { opacity: 0, transform: "scale(.88)" },
-        ],
-        { duration: 200, easing: EASE },
-      ).onfinish = () => g.remove();
-    }
-  for (const [id, p] of now) {
-    const b = before.get(id);
-    if (!b) {
-      p.animate(
-        [
-          { opacity: 0, transform: "translate(36px,14px) scale(.9)" },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 340, easing: EASE },
-      );
-      continue;
-    }
-    // Cards that were already open slide (and resize) from their old spot to the new one.
-    const r = p.getBoundingClientRect();
-    if (!r.width || !r.height) continue;
-    const dx = b.r.left - r.left,
-      dy = b.r.top - r.top,
-      sx = b.r.width / r.width,
-      sy = b.r.height / r.height;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01)
-      continue;
-    p.style.transformOrigin = "0 0";
-    p.animate(
-      [{ transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` }, { transform: "none" }],
-      { duration: 340, easing: EASE },
-    );
+  if (!animated) return;
+  const now = new Map(paneElements().map((p) => [p.dataset.pane, p]));
+  for (const [id, old] of before) if (!now.has(id)) fadeOutGhost(old);
+  for (const [id, pane] of now) {
+    const old = before.get(id);
+    if (old) slideFrom(pane, old.r);
+    else appear(pane);
   }
 }

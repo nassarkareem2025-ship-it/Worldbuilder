@@ -139,15 +139,10 @@ html.peek #ws,html.peek #graph,html.peek #grid{opacity:0;pointer-events:none}
 .fprev p{margin:4px 0 8px;font:15px/1.6 var(--fw)}
 .fprev button{font-size:13px;padding:4px 12px}`;
 
-  function ui() {
-    const st = document.createElement("style");
-    st.textContent = CSS;
-    document.head.append(st);
+  const DELETE_CONFIRM_MS = 3000;
+  const DROP_TEXT = "Drop a picture here, or click to choose one";
 
-    const d = document.createElement("dialog");
-    d.id = "appearance";
-    d.innerHTML = `<div class="ap-head"><h3>Appearance</h3><button id="apClose">Close</button></div>
-<h4>Theme</h4><div class="thg" id="apThemes"></div>
+  const NEW_THEME_HTML = `<h4>Theme</h4><div class="thg" id="apThemes"></div>
 <form id="apNew" hidden>
   <p id="apNewTitle">New theme</p>
   <label>Name <input id="apName" maxlength="30" placeholder="My theme" required></label>
@@ -156,149 +151,275 @@ html.peek #ws,html.peek #graph,html.peek #grid{opacity:0;pointer-events:none}
   <label>Text <select id="apMode"><option value="dark">Light text on a dark picture</option><option value="light">Dark text on a light picture</option></select></label>
   <div id="apMsg" role="status"></div>
   <div class="row"><button class="pri" id="apSave">Save theme</button><button type="button" id="apCancel">Cancel</button></div>
-</form>
-<h4>Fonts</h4><div class="fg">${SLOTS.map(([k, , n]) => `<label>${n}<select data-f="${k}">${FONTS.map(([f, st]) => `<option style="font-family:${st.replace(/"/g, "'")}">${f}</option>`).join("")}</select></label>`).join("")}</div>
-<div class="fprev"><b>Sultarian Empire</b><p>Deep under its orange atmosphere lie rich resources that fly undetected under the scanners of large miners.</p><button type="button">A button</button></div>
-<h4>Style</h4><div class="seg" data-k="style"><button data-v="solid">Solid</button><button data-v="glass">Glass</button></div>
+</form>`;
+
+  const fontOptionsHtml = () =>
+    FONTS.map(([name, stack]) => `<option style="font-family:${stack.replace(/"/g, "'")}">${name}</option>`).join("");
+
+  const fontsHtml = () => `<h4>Fonts</h4><div class="fg">${SLOTS.map(([k, , n]) => `<label>${n}<select data-f="${k}">${fontOptionsHtml()}</select></label>`).join("")}</div>
+<div class="fprev"><b>Sultarian Empire</b><p>Deep under its orange atmosphere lie rich resources that fly undetected under the scanners of large miners.</p><button type="button">A button</button></div>`;
+
+  const choicesHtml = () => `<h4>Style</h4><div class="seg" data-k="style"><button data-v="solid">Solid</button><button data-v="glass">Glass</button></div>
 <h4>Mode</h4><div class="seg" data-k="mode"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
 <h4>Accent presets</h4><div class="sw">${PRESETS.map(([n, c]) => `<button data-sw="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join("")}</div>
 <h4>Colors</h4><div class="cg">${LABELS.map(([k, n]) => `<label>${n}<input type="color" data-c="${k}"></label>`).join("")}</div>
 <div class="row" style="margin-top:16px"><button id="apColors">Reset colors</button><button id="apAll" class="danger">Reset everything</button></div>`;
-    document.body.append(d);
-    const $ = (id) => d.querySelector("#" + id);
-    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-    function themes() {
-      const tile = (th) => `<button class="th ${t.pic === th.id ? "on" : ""}" data-th="${th.id}" style="background:${bgCss(th)}">${esc(th.name)}${th.file ? `<span class="edit" data-edit="${th.id}" role="button" aria-label="Edit ${esc(th.name)}">✎</span><span class="del" data-del="${th.id}" role="button" aria-label="Delete ${esc(th.name)}">×</span>` : ""}</button>`;
-      $("apThemes").innerHTML = `<button class="th plain ${findTheme(t.pic) ? "" : "on"}" data-th="plain">Plain</button>`
-        + BUILTIN.map(tile).join("") + t.customs.map(tile).join("")
-        + `<button class="th new" id="apAdd">＋ Create your own</button>`;
-    }
+  const dialogHtml = () =>
+    [`<div class="ap-head"><h3>Appearance</h3><button id="apClose">Close</button></div>`, NEW_THEME_HTML, fontsHtml(), choicesHtml()].join("\n");
 
-    // Shows the current choices, reading default colors from the active theme.
-    function sync() {
-      themes();
-      d.querySelectorAll("[data-f]").forEach((sel) => { sel.value = t[sel.dataset.f]; });
-      d.querySelectorAll(".seg").forEach((s) => s.querySelectorAll("button").forEach((b) => b.classList.toggle("on", t[s.dataset.k] === b.dataset.v)));
-      const cs = getComputedStyle(R);
-      d.querySelectorAll(".cg input[type=color]").forEach((i) => {
-        const v = t[i.dataset.c] || cs.getPropertyValue(MAP[i.dataset.c]).trim();
-        if (HEX.test(v)) i.value = v.toLowerCase();
-      });
-    }
+  let dialog;
+  const $ = (id) => dialog.querySelector("#" + id);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const customTheme = (id) => t.customs.find((x) => x.id === id);
+  const commit = () => { save(); apply(); sync(); };
+  const deletePicture = (file) => fetch(`/api/backgrounds/${file}`, { method: "DELETE" }).catch(() => {});
 
-    let upload = null;   // the picture chosen in the form
-    let editing = null;  // the custom theme being edited, or null when making a new one
-    const DROP_TEXT = "Drop a picture here, or click to choose one";
-    function showPic(url, label) {
-      const z = $("apDrop");
-      z.style.backgroundImage = url ? `url('${url}')` : "";
-      z.classList.toggle("has", !!url);
-      z.firstChild.textContent = url ? label : DROP_TEXT;
-    }
-    function resetForm() {
-      $("apNew").reset(); $("apNew").hidden = true; upload = null; editing = null;
-      showPic(null); $("apMsg").textContent = "";
-    }
-    function openForm(c) {
-      resetForm(); editing = c || null;
-      $("apNewTitle").textContent = c ? `Edit “${c.name}”` : "New theme";
-      $("apSave").textContent = c ? "Save changes" : "Save theme";
-      if (c) {
-        $("apName").value = c.name; $("apAcc").value = c.accent; $("apMode").value = c.mode;
-        showPic(`/custom-backgrounds/${c.file}`, "Drop or click to replace the picture");
-      }
-      $("apNew").hidden = false; $("apName").focus();
-      $("apNew").scrollIntoView({ block: "nearest" });
-    }
-    function takeFile(f) {
-      if (!f) return;
-      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { $("apMsg").textContent = "Use a PNG, JPEG, or WebP picture."; return; }
-      upload = f; $("apMsg").textContent = "";
-      showPic(URL.createObjectURL(f), f.name);
-    }
+  const customToolsHtml = (th) =>
+    `<span class="edit" data-edit="${th.id}" role="button" aria-label="Edit ${esc(th.name)}">✎</span><span class="del" data-del="${th.id}" role="button" aria-label="Delete ${esc(th.name)}">×</span>`;
 
-    d.addEventListener("click", async (e) => {
-      const del = e.target.closest("[data-del]");
-      if (del) {
-        e.stopPropagation();
-        if (!del.dataset.armed) { del.dataset.armed = 1; del.textContent = "Delete?"; setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = "×"; } }, 3000); return; }
-        const c = t.customs.find((x) => x.id === del.dataset.del);
-        t.customs = t.customs.filter((x) => x !== c);
-        if (t.pic === c.id) useTheme("plain");
-        fetch(`/api/backgrounds/${c.file}`, { method: "DELETE" }).catch(() => {});
-        save(); apply(); sync(); return;
-      }
-      const ed = e.target.closest("[data-edit]");
-      if (ed) { e.stopPropagation(); return openForm(t.customs.find((x) => x.id === ed.dataset.edit)); }
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.id === "apClose") return d.close();
-      if (b.id === "apAdd") return openForm(null);
-      if (b.id === "apCancel") return resetForm();
-      if (b.id === "apSave") return;
-      if (b.dataset.th) useTheme(b.dataset.th);
-      else if (b.closest(".seg")) t[b.closest(".seg").dataset.k] = b.dataset.v;
-      else if (b.dataset.sw) t.accent = b.dataset.sw;
-      else if (b.id === "apColors") Object.keys(MAP).forEach((k) => delete t[k]);
-      else if (b.id === "apAll") { t = { style: "solid", mode: "auto", pic: "plain", customs: t.customs }; SLOTS.forEach(([k, , , def]) => (t[k] = def)); }
-      else return;
-      save(); apply(); sync();
+  const tileHtml = (th) =>
+    `<button class="th ${t.pic === th.id ? "on" : ""}" data-th="${th.id}" style="background:${bgCss(th)}">${esc(th.name)}${th.file ? customToolsHtml(th) : ""}</button>`;
+
+  function renderThemes() {
+    $("apThemes").innerHTML = `<button class="th plain ${findTheme(t.pic) ? "" : "on"}" data-th="plain">Plain</button>`
+      + BUILTIN.map(tileHtml).join("") + t.customs.map(tileHtml).join("")
+      + `<button class="th new" id="apAdd">＋ Create your own</button>`;
+  }
+
+  // Shows the current choices, reading default colors from the active theme.
+  function sync() {
+    renderThemes();
+    dialog.querySelectorAll("[data-f]").forEach((sel) => { sel.value = t[sel.dataset.f]; });
+    dialog.querySelectorAll(".seg").forEach((s) => s.querySelectorAll("button").forEach((b) => b.classList.toggle("on", t[s.dataset.k] === b.dataset.v)));
+    const styles = getComputedStyle(R);
+    dialog.querySelectorAll(".cg input[type=color]").forEach((input) => {
+      const value = t[input.dataset.c] || styles.getPropertyValue(MAP[input.dataset.c]).trim();
+      if (HEX.test(value)) input.value = value.toLowerCase();
     });
-    d.addEventListener("change", (e) => {
-      const k = e.target.dataset.f;
-      if (k) { t[k] = e.target.value; save(); apply(); }
+  }
+
+  // What the new-theme form is working on: the chosen picture, and the theme being edited (if any).
+  const draft = { upload: null, editing: null };
+
+  const say = (message) => { $("apMsg").textContent = message; };
+
+  function showPic(url, label) {
+    const zone = $("apDrop");
+    zone.style.backgroundImage = url ? `url('${url}')` : "";
+    zone.classList.toggle("has", !!url);
+    zone.firstChild.textContent = url ? label : DROP_TEXT;
+  }
+
+  function resetForm() {
+    $("apNew").reset();
+    $("apNew").hidden = true;
+    Object.assign(draft, { upload: null, editing: null });
+    showPic(null);
+    say("");
+  }
+
+  function fillForm(theme) {
+    $("apName").value = theme.name;
+    $("apAcc").value = theme.accent;
+    $("apMode").value = theme.mode;
+    showPic(`/custom-backgrounds/${theme.file}`, "Drop or click to replace the picture");
+  }
+
+  function openForm(theme) {
+    resetForm();
+    draft.editing = theme || null;
+    $("apNewTitle").textContent = theme ? `Edit “${theme.name}”` : "New theme";
+    $("apSave").textContent = theme ? "Save changes" : "Save theme";
+    if (theme) fillForm(theme);
+    $("apNew").hidden = false;
+    $("apName").focus();
+    $("apNew").scrollIntoView({ block: "nearest" });
+  }
+
+  function takeFile(file) {
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return say("Use a PNG, JPEG, or WebP picture.");
+    draft.upload = file;
+    say("");
+    showPic(URL.createObjectURL(file), file.name);
+  }
+
+  async function uploadPicture(picture) {
+    const response = await fetch("/api/backgrounds", { method: "POST", headers: { "Content-Type": picture.type }, body: picture });
+    if (!response.ok) throw new Error(await response.text());
+    return (await response.json()).file;
+  }
+
+  // Creates the theme, or updates the one being edited. Returns its id.
+  function storeTheme(fields) {
+    if (!draft.editing) {
+      const id = "c" + fields.file.slice(0, 8);
+      t.customs.push({ id, ...fields });
+      return id;
+    }
+    const theme = customTheme(draft.editing.id);
+    if (draft.upload && theme.file !== fields.file) deletePicture(theme.file);
+    Object.assign(theme, fields);
+    return theme.id;
+  }
+
+  async function saveDraft(name) {
+    const file = draft.upload ? await uploadPicture(draft.upload) : draft.editing.file;
+    useTheme(storeTheme({ name, file, accent: $("apAcc").value, mode: $("apMode").value }));
+    save();
+    apply();
+    resetForm();
+    sync();
+  }
+
+  async function submitTheme(e) {
+    e.preventDefault();
+    const name = $("apName").value.trim();
+    if (!name) return $("apName").focus();
+    if (!draft.upload && !draft.editing) return say("Choose a picture first.");
+    $("apSave").disabled = true;
+    say(draft.upload ? "Uploading…" : "");
+    try {
+      await saveDraft(name);
+    } catch (err) {
+      say("Couldn’t upload: " + err.message);
+    }
+    $("apSave").disabled = false;
+  }
+
+  function askToDelete(button) {
+    button.dataset.armed = 1;
+    button.textContent = "Delete?";
+    setTimeout(() => {
+      if (!button.isConnected) return;
+      delete button.dataset.armed;
+      button.textContent = "×";
+    }, DELETE_CONFIRM_MS);
+  }
+
+  function deleteTheme(button) {
+    if (!button.dataset.armed) return askToDelete(button);
+    const theme = customTheme(button.dataset.del);
+    t.customs = t.customs.filter((x) => x !== theme);
+    if (t.pic === theme.id) useTheme("plain");
+    deletePicture(theme.file);
+    commit();
+  }
+
+  const resetColors = () => Object.keys(MAP).forEach((k) => delete t[k]);
+
+  function resetAll() {
+    t = { style: "solid", mode: "auto", pic: "plain", customs: t.customs };
+    SLOTS.forEach(([k, , , def]) => (t[k] = def));
+  }
+
+  // Buttons that only open, close or leave the form.
+  const COMMANDS = {
+    apClose: () => dialog.close(),
+    apAdd: () => openForm(null),
+    apCancel: resetForm,
+    apSave: () => {},
+  };
+
+  // Buttons that change a setting: [does it apply to this button, make the change].
+  const CHOICES = [
+    [(b) => b.dataset.th, (b) => useTheme(b.dataset.th)],
+    [(b) => b.closest(".seg"), (b) => (t[b.closest(".seg").dataset.k] = b.dataset.v)],
+    [(b) => b.dataset.sw, (b) => (t.accent = b.dataset.sw)],
+    [(b) => b.id === "apColors", resetColors],
+    [(b) => b.id === "apAll", resetAll],
+  ];
+
+  function onDialogClick(e) {
+    const tool = e.target.closest("[data-del],[data-edit]");
+    if (tool) {
+      e.stopPropagation();
+      return tool.dataset.del ? deleteTheme(tool) : openForm(customTheme(tool.dataset.edit));
+    }
+    const button = e.target.closest("button");
+    if (!button) return;
+    if (COMMANDS[button.id]) return COMMANDS[button.id]();
+    const choice = CHOICES.find(([applies]) => applies(button));
+    if (!choice) return;
+    choice[1](button);
+    commit();
+  }
+
+  // Fonts and colors apply as they are picked, without redrawing the panel.
+  function onSetting(key, value) {
+    if (!key) return;
+    t[key] = value;
+    save();
+    apply();
+  }
+
+  function dropPicture(e) {
+    e.preventDefault();
+    $("apDrop").classList.remove("over");
+    takeFile(e.dataTransfer.files[0]);
+  }
+
+  function bindDropZone() {
+    const zone = $("apDrop");
+    zone.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      $("apFile").click();
     });
-    d.addEventListener("input", (e) => {
-      const k = e.target.dataset.c;
-      if (k) { t[k] = e.target.value; save(); apply(); }
-    });
-    $("apFile").addEventListener("change", (e) => takeFile(e.target.files[0]));
-    const z = $("apDrop");
-    z.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("apFile").click(); } });
-    ["dragenter", "dragover"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.add("over"); }));
-    ["dragleave", "drop"].forEach((ev) => z.addEventListener(ev, () => z.classList.remove("over")));
-    z.addEventListener("drop", (e) => { e.preventDefault(); takeFile(e.dataTransfer.files[0]); });
+    ["dragenter", "dragover"].forEach((type) => zone.addEventListener(type, (e) => { e.preventDefault(); zone.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((type) => zone.addEventListener(type, () => zone.classList.remove("over")));
     // Dropping a picture anywhere in the open form counts too, instead of the browser opening the file.
     $("apNew").addEventListener("dragover", (e) => e.preventDefault());
-    $("apNew").addEventListener("drop", (e) => { e.preventDefault(); z.classList.remove("over"); takeFile(e.dataTransfer.files[0]); });
-    $("apNew").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = $("apName").value.trim();
-      if (!name) return $("apName").focus();
-      if (!upload && !editing) { $("apMsg").textContent = "Choose a picture first."; return; }
-      $("apSave").disabled = true; $("apMsg").textContent = upload ? "Uploading…" : "";
-      try {
-        let file = editing && editing.file;
-        if (upload) {
-          const r = await fetch("/api/backgrounds", { method: "POST", headers: { "Content-Type": upload.type }, body: upload });
-          if (!r.ok) throw new Error(await r.text());
-          file = (await r.json()).file;
-        }
-        const fields = { name, file, accent: $("apAcc").value, mode: $("apMode").value };
-        let id;
-        if (editing) {
-          const c = t.customs.find((x) => x.id === editing.id);
-          if (upload && c.file !== file) fetch(`/api/backgrounds/${c.file}`, { method: "DELETE" }).catch(() => {});
-          Object.assign(c, fields); id = c.id;
-        } else {
-          id = "c" + file.slice(0, 8); t.customs.push({ id, ...fields });
-        }
-        useTheme(id); save(); apply(); resetForm(); sync();
-      } catch (err) { $("apMsg").textContent = "Couldn’t upload: " + err.message; }
-      $("apSave").disabled = false;
+    $("apNew").addEventListener("drop", dropPicture);
+  }
+
+  function bindDialog() {
+    dialog.addEventListener("click", onDialogClick);
+    dialog.addEventListener("change", (e) => onSetting(e.target.dataset.f, e.target.value));
+    dialog.addEventListener("input", (e) => onSetting(e.target.dataset.c, e.target.value));
+    $("apFile").addEventListener("change", (e) => takeFile(e.target.files[0]));
+    bindDropZone();
+    $("apNew").addEventListener("submit", submitTheme);
+  }
+
+  // "Show background" hides the cards and swaps its own label; Esc or a second click brings them back.
+  function showBackground(on) {
+    R.classList.toggle("peek", on);
+    document.querySelectorAll("#peekBtn").forEach((b) => {
+      b.textContent = on ? "Show workspace" : "Show background";
+      b.classList.toggle("on", on);
     });
-    // "Show background" hides the cards and swaps its own label; Esc or a second click brings them back.
-    const peek = (on) => {
-      R.classList.toggle("peek", on);
-      document.querySelectorAll("#peekBtn").forEach((b) => { b.textContent = on ? "Show workspace" : "Show background"; b.classList.toggle("on", on); });
-    };
-    window.wbPeek = peek; // the world page calls this to bring the cards back when one is opened
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && R.classList.contains("peek") && !d.open) peek(false); });
+  }
+
+  function openPanel() {
+    loadFonts(FONTS.map((f) => f[0]));
+    resetForm();
+    sync();
+    dialog.showModal();
+  }
+
+  function bindPageButtons() {
+    window.wbPeek = showBackground; // the world page calls this to bring the cards back when one is opened
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && R.classList.contains("peek") && !dialog.open) showBackground(false);
+    });
     document.addEventListener("click", (e) => {
-      if (e.target.closest("#peekBtn")) { peek(!R.classList.contains("peek")); return; }
-      if (e.target.closest("#appBtn")) { loadFonts(FONTS.map((f) => f[0])); resetForm(); sync(); d.showModal(); }
+      if (e.target.closest("#peekBtn")) return showBackground(!R.classList.contains("peek"));
+      if (e.target.closest("#appBtn")) openPanel();
     });
+  }
+
+  function ui() {
+    const style = document.createElement("style");
+    style.textContent = CSS;
+    document.head.append(style);
+    dialog = document.createElement("dialog");
+    dialog.id = "appearance";
+    dialog.innerHTML = dialogHtml();
+    document.body.append(dialog);
+    bindDialog();
+    bindPageButtons();
   }
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", ui); else ui();
 })();

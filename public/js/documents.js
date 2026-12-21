@@ -133,77 +133,95 @@ function applyLink() {
   paper.dispatchEvent(new Event("input"));
 }
 
-export function bindDocuments() {
+function touchDoc() {
+  state.curDoc.updatedAt = new Date().toISOString();
+  queueDocSave();
+}
+
+// Editing commands act on the saved selection, then count as typing.
+function runCommand(command, value = null) {
+  restoreSel();
+  document.execCommand(command, false, value);
+  paper.dispatchEvent(new Event("input"));
+}
+
+function onPaste(e) {
+  e.preventDefault();
+  const data = e.clipboardData || window.clipboardData;
+  const html = data.getData("text/html");
+  const text = data.getData("text/plain");
+  document.execCommand("insertHTML", false, html ? clean(html) : esc(text).replace(/\n/g, "<br>"));
+}
+
+function bindPaper() {
   paper.addEventListener("input", () => {
     if (!state.curDoc) return;
     state.curDoc.html = paper.innerHTML;
-    state.curDoc.updatedAt = new Date().toISOString();
-    queueDocSave();
+    touchDoc();
   });
-  paper.addEventListener("paste", (e) => {
-    e.preventDefault();
-    const cd = e.clipboardData || window.clipboardData,
-      h = cd.getData("text/html"),
-      t = cd.getData("text/plain");
-    document.execCommand("insertHTML", false, h ? clean(h) : esc(t).replace(/\n/g, "<br>"));
-  });
+  paper.addEventListener("paste", onPaste);
   paper.addEventListener("drop", (e) => e.preventDefault());
-  $("dtitle").addEventListener("input", (e) => {
-    if (!state.curDoc) return;
-    state.curDoc.title = e.target.value.trim() || "Untitled document";
-    state.curDoc.updatedAt = new Date().toISOString();
-    renderTabs();
-    renderList();
-    queueDocSave();
-  });
-  twice($("dDel"), "Click again to delete", () => {
-    if (!state.curDoc) return;
-    clearTimeout(dTimer);
-    const gone = state.curDoc.id;
-    state.docs = state.docs.filter((d) => d !== state.curDoc);
-    saveDocs();
-    state.spaces.docTabs = state.spaces.docTabs.filter((x) => x !== gone);
-    saveSpaces();
-    state.curDoc = null;
-    setView("work");
-    renderAll();
-    toast("Document deleted.");
-  });
   document.addEventListener("selectionchange", () => {
     const sel = getSelection();
-    if (sel.rangeCount && paper.contains(sel.anchorNode))
-      savedRange = sel.getRangeAt(0).cloneRange();
+    if (sel.rangeCount && paper.contains(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange();
   });
+}
+
+function onTitleInput(e) {
+  if (!state.curDoc) return;
+  state.curDoc.title = e.target.value.trim() || "Untitled document";
+  renderTabs();
+  renderList();
+  touchDoc();
+}
+
+function deleteCurrentDoc() {
+  if (!state.curDoc) return;
+  clearTimeout(dTimer);
+  const gone = state.curDoc.id;
+  state.docs = state.docs.filter((d) => d !== state.curDoc);
+  saveDocs();
+  state.spaces.docTabs = state.spaces.docTabs.filter((x) => x !== gone);
+  saveSpaces();
+  state.curDoc = null;
+  setView("work");
+  renderAll();
+  toast("Document deleted.");
+}
+
+function bindFormatting() {
   $("dtools").addEventListener("mousedown", (e) => {
     if (e.target.closest("button")) e.preventDefault();
   });
   $("dtools").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-cmd]");
-    if (!b) return;
-    restoreSel();
-    document.execCommand(b.dataset.cmd, false, null);
-    paper.dispatchEvent(new Event("input"));
+    const button = e.target.closest("[data-cmd]");
+    if (button) runCommand(button.dataset.cmd);
   });
-  $("dblock").addEventListener("change", (e) => {
-    restoreSel();
-    document.execCommand("formatBlock", false, e.target.value);
-    paper.dispatchEvent(new Event("input"));
-  });
-  $("dLinkBtn").onclick = () => {
-    if (!savedRange || savedRange.collapsed) {
-      toast("Select the words to link first.");
-      return;
-    }
-    $("dLinkRow").hidden = false;
-    $("dLink").value = "";
-    $("dLink").focus();
-  };
+  $("dblock").addEventListener("change", (e) => runCommand("formatBlock", e.target.value));
+}
+
+function openLinkRow() {
+  if (!savedRange || savedRange.collapsed) return toast("Select the words to link first.");
+  $("dLinkRow").hidden = false;
+  $("dLink").value = "";
+  $("dLink").focus();
+}
+
+function onLinkKey(e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    applyLink();
+  }
+  if (e.key === "Escape") $("dLinkRow").hidden = true;
+}
+
+/** Wires up the document editor. */
+export function bindDocuments() {
+  bindPaper();
+  bindFormatting();
+  $("dtitle").addEventListener("input", onTitleInput);
+  twice($("dDel"), "Click again to delete", deleteCurrentDoc);
+  $("dLinkBtn").onclick = openLinkRow;
   $("dLinkOk").onclick = applyLink;
-  $("dLink").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      applyLink();
-    }
-    if (e.key === "Escape") $("dLinkRow").hidden = true;
-  });
+  $("dLink").addEventListener("keydown", onLinkKey);
 }

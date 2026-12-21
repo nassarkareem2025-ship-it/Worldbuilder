@@ -53,59 +53,60 @@ function showKinds() {
   m.hidden = false;
 }
 
+const DELETE_CONFIRM_MS = 3000;
+
+function toggleKindMenu(e) {
+  e.stopPropagation();
+  for (const id of ["setMenu", "plusMenu", "expMenu"]) $(id).hidden = true;
+  if ($("kindMenu").hidden) showKinds();
+  else $("kindMenu").hidden = true;
+}
+
+function onKindChosen(e) {
+  const button = e.target.closest("[data-k]");
+  if (!button) return;
+  $("kindMenu").hidden = true;
+  if (button.dataset.k === "__folder") newFolder();
+  else newCard(button.dataset.k);
+}
+
+function confirmFolderDelete(button) {
+  if (button.dataset.armed) return delFolder(button.dataset.fdel);
+  const icon = button.innerHTML;
+  button.dataset.armed = "1";
+  button.textContent = "Sure?";
+  setTimeout(() => {
+    if (!button.isConnected) return;
+    delete button.dataset.armed;
+    button.innerHTML = icon;
+  }, DELETE_CONFIRM_MS);
+}
+
+// Buttons inside a folder row; each wins over clicking the row itself.
+const FOLDER_BUTTONS = [
+  ["[data-fold]", (button) => toggleFold(button.dataset.fold)],
+  ["[data-fren]", (button) => beginRename(button.dataset.fren)],
+  ["[data-fdel]", confirmFolderDelete],
+];
+
+function onListClick(e) {
+  for (const [selector, run] of FOLDER_BUTTONS) {
+    const button = e.target.closest(selector);
+    if (!button) continue;
+    e.stopPropagation();
+    return run(button);
+  }
+  const row = e.target.closest(".frow");
+  if (row && !e.target.closest("input")) toggleFold(row.dataset.fid);
+}
+
+/** Wires up the search box, the new menu and the folder rows. */
 export function bindSidebar() {
   $("q").oninput = (e) => {
     state.q = e.target.value;
     renderList();
   };
-  $("new").onclick = (e) => {
-    e.stopPropagation();
-    $("setMenu").hidden = true;
-    $("plusMenu").hidden = true;
-    $("expMenu").hidden = true;
-    const m = $("kindMenu");
-    if (m.hidden) showKinds();
-    else m.hidden = true;
-  };
-  $("kindMenu").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-k]");
-    if (!b) return;
-    $("kindMenu").hidden = true;
-    if (b.dataset.k === "__folder") newFolder();
-    else newCard(b.dataset.k);
-  });
-  $("list").addEventListener("click", (e) => {
-    const fb = e.target.closest("[data-fold]");
-    if (fb) {
-      e.stopPropagation();
-      toggleFold(fb.dataset.fold);
-      return;
-    }
-    const rn = e.target.closest("[data-fren]");
-    if (rn) {
-      e.stopPropagation();
-      beginRename(rn.dataset.fren);
-      return;
-    }
-    const dl = e.target.closest("[data-fdel]");
-    if (dl) {
-      e.stopPropagation();
-      if (dl.dataset.armed) {
-        delFolder(dl.dataset.fdel);
-        return;
-      }
-      const o = dl.innerHTML;
-      dl.dataset.armed = "1";
-      dl.textContent = "Sure?";
-      setTimeout(() => {
-        if (dl.isConnected) {
-          delete dl.dataset.armed;
-          dl.innerHTML = o;
-        }
-      }, 3000);
-      return;
-    }
-    const fr = e.target.closest(".frow");
-    if (fr && !e.target.closest("input")) toggleFold(fr.dataset.fid);
-  });
+  $("new").onclick = toggleKindMenu;
+  $("kindMenu").addEventListener("click", onKindChosen);
+  $("list").addEventListener("click", onListClick);
 }

@@ -17,69 +17,92 @@ const coverHtml = (c) =>
   okFile(c.cover)
     ? `<div class="cover"><img src="/images/${worldId}/${c.cover}" data-lb="1" alt="Cover"><div class="cvact"><label class="cvbtn">Change<input type="file" class="cvin" accept="${IMGTYPES}" hidden></label><button class="cvbtn" data-act="delcover">Remove</button></div></div>`
     : `<label class="cover empty" title="Add a cover picture">＋ Cover<input type="file" class="cvin" accept="${IMGTYPES}" hidden></label>`;
-function mediaSec(s, i, c, rd) {
-  const list = Array.isArray(s.items) ? s.items : [];
-  const items = list
-    .map((t, k) => {
-      if (!t || !okFile(t.file)) return "";
-      if (rd)
-        return `<figure class="mitem"><div class="mimg"><img src="/images/${worldId}/${t.file}" data-lb="1" alt=""></div>${t.caption ? `<figcaption>${esc(t.caption)}</figcaption>` : ""}</figure>`;
-      return `<figure class="mitem"><div class="mimg"><img src="/images/${worldId}/${t.file}" data-lb="1" alt=""><div class="macts"><label class="mbtn" title="Add a picture after this one">＋<input type="file" class="mediain" data-at="${k + 1}" accept="${IMGTYPES}" multiple hidden></label><button class="mbtn" data-act="delitem" data-k="${k}" aria-label="Remove picture" title="Remove picture">🗑</button></div></div><input class="mcap" data-k="${k}" placeholder="Add a caption..." value="${esc(t.caption || "")}" aria-label="Caption"></figure>`;
-    })
-    .join("");
-  const head = rd
-    ? s.title
-      ? `<h4>${esc(s.title)}</h4>`
-      : ""
-    : `<div class="sh"><input class="st" placeholder="Section title (optional)" value="${esc(s.title)}" aria-label="Section title"><button class="ic" data-act="up" aria-label="Move section up"${i ? "" : " disabled"}>↑</button><button class="ic" data-act="down" aria-label="Move section down"${i < c.sections.length - 1 ? "" : " disabled"}>↓</button><button class="ic" data-act="delsec" aria-label="Remove section">×</button></div>`;
+const sectionHeadHtml = (section, index, count) =>
+  `<div class="sh"><input class="st" placeholder="Section title (optional)" value="${esc(section.title)}" aria-label="Section title"><button class="ic" data-act="up" aria-label="Move section up"${index ? "" : " disabled"}>↑</button><button class="ic" data-act="down" aria-label="Move section down"${index < count - 1 ? "" : " disabled"}>↓</button><button class="ic" data-act="delsec" aria-label="Remove section">×</button></div>`;
+
+const titleHtml = (section) => (section.title ? `<h4>${esc(section.title)}</h4>` : "");
+
+const pictureHtml = (file) => `<img src="/images/${worldId}/${file}" data-lb="1" alt="">`;
+
+function mediaItemHtml(item, index, reading) {
+  if (!item || !okFile(item.file)) return "";
+  if (reading)
+    return `<figure class="mitem"><div class="mimg">${pictureHtml(item.file)}</div>${item.caption ? `<figcaption>${esc(item.caption)}</figcaption>` : ""}</figure>`;
+  return `<figure class="mitem"><div class="mimg">${pictureHtml(item.file)}<div class="macts"><label class="mbtn" title="Add a picture after this one">＋<input type="file" class="mediain" data-at="${index + 1}" accept="${IMGTYPES}" multiple hidden></label><button class="mbtn" data-act="delitem" data-k="${index}" aria-label="Remove picture" title="Remove picture">🗑</button></div></div><input class="mcap" data-k="${index}" placeholder="Add a caption..." value="${esc(item.caption || "")}" aria-label="Caption"></figure>`;
+}
+
+function mediaSectionHtml(section, index, { card, reading }) {
+  const list = Array.isArray(section.items) ? section.items : [];
+  const items = list.map((item, at) => mediaItemHtml(item, at, reading)).join("");
+  const head = reading ? titleHtml(section) : sectionHeadHtml(section, index, card.sections.length);
   const add =
-    rd || items
+    reading || items
       ? ""
       : `<label class="add">＋ Add picture<input type="file" class="mediain" accept="${IMGTYPES}" multiple hidden></label>`;
-  return `<section class="sec msec" data-i="${i}">${head}<div class="mgrid">${items}${add}</div></section>`;
+  return `<section class="sec msec" data-i="${index}">${head}<div class="mgrid">${items}${add}</div></section>`;
 }
-function paneHtml(c) {
-  if (state.modes[c.id] === undefined)
-    state.modes[c.id] = c.sections.some((x) => !x.kind && String(x.text || "").trim())
-      ? "read"
-      : "edit";
-  const rd = state.modes[c.id] === "read";
-  const imgs = c.images
-    .map(
-      (f) =>
-        `<figure><img src="/images/${worldId}/${f}" data-lb="1" alt=""><button class="x" data-act="delimg" data-f="${f}" aria-label="Remove image">×</button></figure>`,
+
+function textSectionHtml(section, index, { card, reading }) {
+  if (reading)
+    return `<section class="sec" data-i="${index}">${titleHtml(section)}<div class="read">${rendered(section.text, card.id)}</div></section>`;
+  const head = sectionHeadHtml(section, index, card.sections.length);
+  return `<section class="sec" data-i="${index}">${head}<div class="sb"><div class="tx" contenteditable="plaintext-only" role="textbox" aria-multiline="true" spellcheck="true" data-ph="Write here. Type [[ to link to another card." aria-label="Section text">${hl(section.text, card.id)}</div><ul class="ac" hidden></ul></div></section>`;
+}
+
+const sectionsHtml = (card, reading) =>
+  card.sections
+    .map((section, index) =>
+      (section.kind === "media" ? mediaSectionHtml : textSectionHtml)(section, index, { card, reading }),
     )
     .join("");
-  const secs = c.sections
-    .map((s, i) =>
-      s.kind === "media"
-        ? mediaSec(s, i, c, rd)
-        : rd
-          ? `<section class="sec" data-i="${i}">${s.title ? `<h4>${esc(s.title)}</h4>` : ""}<div class="read">${rendered(s.text, c.id)}</div></section>`
-          : `<section class="sec" data-i="${i}"><div class="sh"><input class="st" placeholder="Section title (optional)" value="${esc(s.title)}" aria-label="Section title"><button class="ic" data-act="up" aria-label="Move section up"${i ? "" : " disabled"}>↑</button><button class="ic" data-act="down" aria-label="Move section down"${i < c.sections.length - 1 ? "" : " disabled"}>↓</button><button class="ic" data-act="delsec" aria-label="Remove section">×</button></div><div class="sb"><div class="tx" contenteditable="plaintext-only" role="textbox" aria-multiline="true" spellcheck="true" data-ph="Write here. Type [[ to link to another card." aria-label="Section text">${hl(s.text, c.id)}</div><ul class="ac" hidden></ul></div></section>`,
-    )
+
+const typeOptionsHtml = (card) =>
+  [...new Set([...TYPES, ...state.cards.map((x) => x.type).filter(Boolean), card.type])]
+    .filter((type) => type !== "folder")
+    .map((type) => `<option ${type === card.type ? "selected" : ""}>${type}</option>`)
     .join("");
-  return `<article class="pane island ${c.id === state.focusId ? "on" : ""}" data-pane="${c.id}">
-  <header><button class="icb" data-act="icon" title="Change icon" aria-label="Change icon">${iconFor(c)}</button><input class="ptitle" value="${esc(c.title)}" aria-label="Title"><select class="ptype" aria-label="Type">${[
-    ...new Set([...TYPES, ...state.cards.map((x) => x.type).filter(Boolean), c.type]),
-  ]
-    .filter((t) => t !== "folder")
-    .map((t) => `<option ${t === c.type ? "selected" : ""}>${t}</option>`)
-    .join(
-      "",
-    )}</select><button class="ic" data-act="close" aria-label="Close card">×</button></header>
-  <div class="pbody">
-    <div class="top"><div class="topl">
+
+const headerHtml = (card) =>
+  `<header><button class="icb" data-act="icon" title="Change icon" aria-label="Change icon">${iconFor(card)}</button><input class="ptitle" value="${esc(card.title)}" aria-label="Title"><select class="ptype" aria-label="Type">${typeOptionsHtml(card)}</select><button class="ic" data-act="close" aria-label="Close card">×</button></header>`;
+
+function galleryHtml(card) {
+  if (!card.images.length) return "";
+  const figures = card.images
+    .map((f) => `<figure>${pictureHtml(f)}<button class="x" data-act="delimg" data-f="${f}" aria-label="Remove image">×</button></figure>`)
+    .join("");
+  return `<div class="gallery">${figures}</div>`;
+}
+
+const topHtml = (c, reading) => `<div class="top"><div class="topl">
     <input class="paliases" placeholder="Aliases, separated by commas" value="${esc(c.aliases.join(", "))}" aria-label="Aliases">
     ${folderSelectHtml(c)}
     ${dateFieldHtml(c)}
-    ${c.images.length ? `<div class="gallery">${imgs}</div>` : ""}
+    ${galleryHtml(c)}
     <div class="refs"><input class="refin" type="text" placeholder="Paste a link and press Enter" aria-label="Add link"><div class="reflist">${refsHtml(c)}</div></div>
-    <div class="bar"><button data-act="mode">${rd ? "Edit" : "Read"}</button></div>
-    </div>${coverHtml(c)}</div>
-    ${secs}
-    ${relationsHtml(c, rd)}
-    ${rd ? "" : `<button class="addsec" data-act="addsec">＋ Add text section</button><button class="addsec" data-act="addmedia">＋ Add media section</button>`}
+    <div class="bar"><button data-act="mode">${reading ? "Edit" : "Read"}</button></div>
+    </div>${coverHtml(c)}</div>`;
+
+const addSectionsHtml = (reading) =>
+  reading
+    ? ""
+    : `<button class="addsec" data-act="addsec">＋ Add text section</button><button class="addsec" data-act="addmedia">＋ Add media section</button>`;
+
+// A card with something written opens for reading; an empty one opens ready to write.
+function isReading(card) {
+  const written = card.sections.some((x) => !x.kind && String(x.text || "").trim());
+  state.modes[card.id] ??= written ? "read" : "edit";
+  return state.modes[card.id] === "read";
+}
+
+function paneHtml(c) {
+  const reading = isReading(c);
+  return `<article class="pane island ${c.id === state.focusId ? "on" : ""}" data-pane="${c.id}">
+  ${headerHtml(c)}
+  <div class="pbody">
+    ${topHtml(c, reading)}
+    ${sectionsHtml(c, reading)}
+    ${relationsHtml(c, reading)}
+    ${addSectionsHtml(reading)}
     <div class="meta"></div>
     <div class="foot"><button class="danger" data-act="delcard">Delete card</button></div>
   </div><span class="grip" aria-hidden="true"></span></article>`;
