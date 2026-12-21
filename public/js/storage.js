@@ -4,42 +4,39 @@ import { normalize, WORLDS_PAGE } from "./model.js";
 import { toast } from "./ui.js";
 import { loadDocs } from "./documents.js";
 import { worldId } from "./world.js";
+import { api } from "./api.js";
 
-const API = "/api/worlds/" + worldId + "/cards";
 const data = new Map();
 let chain = Promise.resolve();
+
+function showWorldName(name) {
+  $("wname").textContent = name;
+  document.title = name + " · Worldbuilder";
+}
+
+// Saved tabs are a convenience: without them the world still opens.
+async function loadTabs() {
+  try {
+    state.spacesRaw = await api.getTabs(worldId);
+  } catch {
+    state.spacesRaw = undefined;
+  }
+}
+
 export async function openDb() {
   try {
-    const m = await fetch("/api/worlds/" + worldId);
-    if (m.status === 404) {
-      location.replace(WORLDS_PAGE);
-      return;
-    }
-    const info = await m.json();
-    $("wname").textContent = info.name;
-    document.title = info.name + " · Worldbuilder";
-    const r = await fetch(API);
-    if (!r.ok) throw new Error("bad response");
-    (await r.json()).forEach((c) => data.set(c.id, normalize(c)));
-    try {
-      const s = await fetch("/api/worlds/" + worldId + "/workspaces");
-      if (s.ok) state.spacesRaw = await s.json();
-    } catch (e) {}
+    showWorldName((await api.getWorld(worldId)).name);
+    (await api.getCards(worldId)).forEach((c) => data.set(c.id, normalize(c)));
+    await loadTabs();
     await loadDocs();
-  } catch (e) {
+  } catch (error) {
+    if (error.status === 404) return location.replace(WORLDS_PAGE);
     $("note").hidden = false;
   }
 }
 const flush = () => {
   chain = chain
-    .then(async () => {
-      const r = await fetch(API, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify([...data.values()]),
-      });
-      if (!r.ok) throw new Error("save failed");
-    })
+    .then(() => api.putCards(worldId, [...data.values()]))
     .catch(() => {
       $("note").hidden = false;
       toast("Couldn’t save. Is the server still running?");

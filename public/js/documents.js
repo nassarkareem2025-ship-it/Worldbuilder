@@ -11,39 +11,29 @@ import { renderAll, setView } from "./views.js";
 import { clean } from "./sanitize.js";
 import { VIEW_TABS } from "./view-list.js";
 import { worldId } from "./world.js";
+import { api } from "./api.js";
 
-const DOCAPI = "/api/worlds/" + worldId + "/docs";
 let dTimer;
 let dchain = Promise.resolve();
 let savedRange = null;
+const storedDoc = (d) => ({
+  id: d.id,
+  title: String(d.title || "Untitled document").slice(0, 120),
+  html: typeof d.html === "string" ? d.html : "",
+  updatedAt: d.updatedAt || "",
+});
+
 export async function loadDocs() {
   try {
-    const r = await fetch(DOCAPI);
-    if (r.ok) {
-      const a = await r.json();
-      state.docs = Array.isArray(a)
-        ? a
-            .filter((d) => d && typeof d.id === "string")
-            .map((d) => ({
-              id: d.id,
-              title: String(d.title || "Untitled document").slice(0, 120),
-              html: typeof d.html === "string" ? d.html : "",
-              updatedAt: d.updatedAt || "",
-            }))
-        : [];
-    }
-  } catch (e) {}
+    const docs = await api.getDocs(worldId);
+    state.docs = Array.isArray(docs) ? docs.filter((d) => d && typeof d.id === "string").map(storedDoc) : [];
+  } catch {
+    // The world opens without documents; saving one will report that the server is unreachable.
+  }
 }
 export function saveDocs() {
   dchain = dchain
-    .then(async () => {
-      const r = await fetch(DOCAPI, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state.docs),
-      });
-      if (!r.ok) throw new Error("save failed");
-    })
+    .then(() => api.putDocs(worldId, state.docs))
     .catch(() => {
       $("note").hidden = false;
       toast("Couldn’t save the document. Is the server up to date and running?");

@@ -1,3 +1,4 @@
+import { api } from "./api.js";
 import { state } from "./state.js";
 import { color, okFile } from "./model.js";
 import { worldId } from "./world.js";
@@ -58,8 +59,8 @@ let tabP = null;
 export function loadTabler() {
   if (!tabP)
     tabP = Promise.all([
-      fetch("/icons/tabler.json").then((r) => (r.ok ? r.json() : null)),
-      fetch("/icons/tabler-meta.json").then((r) => (r.ok ? r.json() : null)),
+      api.readFile("/icons/tabler.json").catch(() => null),
+      api.readFile("/icons/tabler-meta.json").catch(() => null),
     ])
       .then(([a, b]) => {
         state.TAB = a;

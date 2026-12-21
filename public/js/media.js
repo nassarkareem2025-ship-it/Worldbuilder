@@ -4,6 +4,7 @@ import { toast } from "./ui.js";
 import { save } from "./cards.js";
 import { renderWorkspace } from "./pane-view.js";
 import { worldId } from "./world.js";
+import { api } from "./api.js";
 import { okFile } from "./model.js";
 
 export const IMGTYPES = "image/png,image/jpeg,image/webp,image/gif";
@@ -13,17 +14,11 @@ export const filesOfCard = (card) =>
   [...(card.images || []), card.cover, ...(card.sections || []).flatMap((s) => (s.items || []).map((t) => t?.file))].filter(okFile);
 /** True while a card, a map or the trash still shows the picture. */
 export const usedAnywhere = (f) => JSON.stringify([state.cards, state.boards]).includes(f);
-export const dropFile = (f) => fetch(`/api/worlds/${worldId}/images/${f}`, { method: "DELETE" });
+export const dropFile = (f) => api.removeImage(worldId, f);
 export async function uploadFile(f) {
   if (!f.type.startsWith("image/")) return null;
   try {
-    const r = await fetch(`/api/worlds/${worldId}/images`, {
-      method: "POST",
-      headers: { "Content-Type": f.type },
-      body: f,
-    });
-    if (!r.ok) throw new Error(await r.text());
-    return (await r.json()).file;
+    return await api.uploadImage(worldId, f);
   } catch (e) {
     toast("Upload failed: " + e.message);
     return null;

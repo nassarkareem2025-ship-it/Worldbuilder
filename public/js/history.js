@@ -3,19 +3,24 @@ import { $ } from "./dom.js";
 import { toast } from "./ui.js";
 import { showList } from "./list-dialog.js";
 import { worldId } from "./world.js";
-
-const URL_PATH = `/api/worlds/${worldId}/backups`;
+import { api } from "./api.js";
 
 async function restore(day) {
-  const response = await fetch(`${URL_PATH}/${day}/restore`, { method: "POST" });
-  if (!response.ok) return toast("Couldn’t restore that backup.");
+  try {
+    await api.restoreBackup(worldId, day);
+  } catch {
+    return toast("Couldn’t restore that backup.");
+  }
   location.reload();
 }
 
 async function openHistory() {
-  const response = await fetch(URL_PATH);
-  if (!response.ok) return toast("Couldn’t list the backups. Restart “node server.js”.");
-  const days = await response.json();
+  let days;
+  try {
+    days = await api.listBackups(worldId);
+  } catch {
+    return toast("Couldn’t list the backups. Restart “node server.js”.");
+  }
   showList({
     title: "Restore a backup",
     rows: days.map((day) => ({ key: day, title: day, detail: "The world as it was before the first change that day" })),

@@ -8,16 +8,16 @@ import { dropFile, uploadFile } from "./media.js";
 import { renderWorkspace } from "./pane-view.js";
 import { IMGRE } from "./transfer.js";
 import { worldId } from "./world.js";
+import { api } from "./api.js";
 import { mapUsing } from "./boards-model.js";
 
 export async function listAssets() {
   try {
-    const r = await fetch(`/api/worlds/${worldId}/images`);
-    if (r.ok) {
-      const j = await r.json();
-      if (Array.isArray(j.images)) return { list: j.images, full: true };
-    }
-  } catch (e) {}
+    const { images } = await api.listImages(worldId);
+    if (Array.isArray(images)) return { list: images, full: true };
+  } catch {
+    // Fall back to the pictures the cards mention, below.
+  }
   const used = new Set();
   state.cards.forEach((c) => (JSON.stringify(c).match(IMGRE) || []).forEach((f) => used.add(f)));
   return { list: [...used].map((file) => ({ file, size: 0 })), full: false };

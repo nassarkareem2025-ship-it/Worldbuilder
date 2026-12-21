@@ -2,32 +2,25 @@
 import { state } from "./state.js";
 import { $ } from "./dom.js";
 import { worldId } from "./world.js";
+import { api } from "./api.js";
 import { normalizeBoards } from "./boards-model.js";
 
-const URL_PATH = `/api/worlds/${worldId}/boards`;
 let chain = Promise.resolve();
 
 /** Reads the saved boards into the state. */
 export async function loadBoards() {
   try {
-    const response = await fetch(URL_PATH);
-    if (!response.ok) throw new Error("load failed");
-    state.boards = normalizeBoards(await response.json());
-  } catch (error) {
+    state.boards = normalizeBoards(await api.getBoards(worldId));
+  } catch {
     $("note").hidden = false;
   }
 }
 
 async function put() {
   try {
-    const response = await fetch(URL_PATH, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(state.boards),
-    });
-    if (!response.ok) throw new Error("save failed");
+    await api.putBoards(worldId, state.boards);
     return true;
-  } catch (error) {
+  } catch {
     $("note").hidden = false;
     return false;
   }

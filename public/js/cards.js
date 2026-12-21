@@ -9,7 +9,7 @@ import { pruneSpaces, saveSpaces } from "./tabs.js";
 import { trashCard } from "./trash.js";
 import { renderMetas, renderWorkspace } from "./pane-view.js";
 import { openCard, renderAll } from "./views.js";
-import { worldId } from "./world.js";
+import { dropFile, uploadFile } from "./media.js";
 
 const sortCards = () => state.cards.sort((a, b) => a.title.localeCompare(b.title));
 export async function reload() {
@@ -117,24 +117,14 @@ export async function removeCard(id) {
 }
 async function uploadImages(id, files) {
   for (const f of files) {
-    if (!f.type.startsWith("image/")) continue;
-    try {
-      const r = await fetch(`/api/worlds/${worldId}/images`, {
-        method: "POST",
-        headers: { "Content-Type": f.type },
-        body: f,
-      });
-      if (!r.ok) throw new Error(await r.text());
-      byId(id).images.push((await r.json()).file);
-    } catch (e) {
-      toast("Upload failed: " + e.message);
-    }
+    const file = await uploadFile(f);
+    if (file) byId(id).images.push(file);
   }
   await save(id, { images: byId(id).images });
   renderWorkspace();
 }
 export async function removeImage(id, file) {
-  fetch(`/api/worlds/${worldId}/images/${file}`, { method: "DELETE" });
+  dropFile(file);
   {
     const cc = byId(id);
     await save(id, {

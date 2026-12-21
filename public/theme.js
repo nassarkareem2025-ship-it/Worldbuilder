@@ -173,7 +173,10 @@ html.peek #ws,html.peek #graph,html.peek #grid{opacity:0;pointer-events:none}
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const customTheme = (id) => t.customs.find((x) => x.id === id);
   const commit = () => { save(); apply(); sync(); };
-  const deletePicture = (file) => fetch(`/api/backgrounds/${file}`, { method: "DELETE" }).catch(() => {});
+  // This is a plain script, so the api module is loaded when first needed.
+  const loadApi = async () => (await import("/js/api.js")).api;
+  // A picture that stays behind is harmless, so failing to delete one is not reported.
+  const deletePicture = async (file) => (await loadApi()).removeBackground(file).catch(() => {});
 
   const customToolsHtml = (th) =>
     `<span class="edit" data-edit="${th.id}" role="button" aria-label="Edit ${esc(th.name)}">✎</span><span class="del" data-del="${th.id}" role="button" aria-label="Delete ${esc(th.name)}">×</span>`;
@@ -245,12 +248,6 @@ html.peek #ws,html.peek #graph,html.peek #grid{opacity:0;pointer-events:none}
     showPic(URL.createObjectURL(file), file.name);
   }
 
-  async function uploadPicture(picture) {
-    const response = await fetch("/api/backgrounds", { method: "POST", headers: { "Content-Type": picture.type }, body: picture });
-    if (!response.ok) throw new Error(await response.text());
-    return (await response.json()).file;
-  }
-
   // Creates the theme, or updates the one being edited. Returns its id.
   function storeTheme(fields) {
     if (!draft.editing) {
@@ -265,7 +262,7 @@ html.peek #ws,html.peek #graph,html.peek #grid{opacity:0;pointer-events:none}
   }
 
   async function saveDraft(name) {
-    const file = draft.upload ? await uploadPicture(draft.upload) : draft.editing.file;
+    const file = draft.upload ? await (await loadApi()).uploadBackground(draft.upload) : draft.editing.file;
     useTheme(storeTheme({ name, file, accent: $("apAcc").value, mode: $("apMode").value }));
     save();
     apply();

@@ -9,6 +9,7 @@ import { renderAll, setView } from "./views.js";
 import { MAX_TABS, emptyTab, normalizeSpaces } from "./tab-model.js";
 import { renderTabs } from "./tab-bar.js";
 import { worldId } from "./world.js";
+import { api } from "./api.js";
 
 const SAVE_DELAY_MS = 300;
 
@@ -53,13 +54,8 @@ export function pruneSpaces() {
 
 async function putSpaces() {
   try {
-    const response = await fetch(`/api/worlds/${worldId}/workspaces`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(state.spaces),
-    });
-    if (!response.ok) throw new Error("save failed");
-  } catch (error) {
+    await api.putTabs(worldId, state.spaces);
+  } catch {
     $("note").hidden = false;
   }
 }

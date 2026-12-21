@@ -13,6 +13,7 @@ import { saveDocs } from "./documents.js";
 import { toDataUrl } from "./util.js";
 import { listAssets, renderAssets } from "./assets.js";
 import { worldId } from "./world.js";
+import { api } from "./api.js";
 import { normalizeBoards } from "./boards-model.js";
 import { saveBoards } from "./boards.js";
 
@@ -27,8 +28,7 @@ async function collectPictures() {
   const images = {};
   for (const file of files) {
     try {
-      const response = await fetch(`/images/${worldId}/${file}`);
-      if (response.ok) images[file] = await toDataUrl(await response.blob());
+      images[file] = await toDataUrl(await api.imageBlob(worldId, file));
     } catch {
       // A picture that cannot be read is left out; the export reports how many made it.
     }
@@ -91,8 +91,8 @@ let pendingImport = null;
 
 // Returns the file name the picture now has here, uploading it only if it is missing.
 async function importPicture(name, uri) {
-  if ((await fetch(`/images/${worldId}/${name}`)).ok) return name;
-  const blob = await (await fetch(uri)).blob();
+  if (await api.hasImage(worldId, name)) return name;
+  const blob = await (await fetch(uri)).blob(); // decodes the data: address; no server involved
   return uploadFile(new File([blob], "i", { type: blob.type }));
 }
 

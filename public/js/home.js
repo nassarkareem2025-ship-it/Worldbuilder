@@ -1,3 +1,4 @@
+import { api } from "./api.js";
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s).replace(
@@ -5,16 +6,6 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
 const say = (m) => ($("msg").textContent = m);
-const api = async (u, o) => {
-  const r = await fetch(u, o);
-  if (!r.ok) throw new Error((await r.text()) || r.status);
-  return r.json();
-};
-const send = (method, body) => ({
-  method,
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body),
-});
 const go = (id) => (location.href = "/world.html?w=" + id);
 const GLOBE =
   '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"/></svg>';
@@ -34,7 +25,7 @@ const IMG = /^[a-f0-9]{16}\.(png|jpg|webp|gif)$/;
 
 async function coverOf(w) {
   try {
-    const cs = await api(`/api/worlds/${w.id}/cards`);
+    const cs = await api.getCards(w.id);
     if (!Array.isArray(cs)) return null;
     for (const c of cs) {
       if (c && IMG.test(c.cover || "")) return c.cover;
@@ -52,7 +43,7 @@ async function coverOf(w) {
 }
 async function load() {
   try {
-    worlds = await api("/api/worlds");
+    worlds = await api.listWorlds();
     say("");
   } catch (e) {
     worlds = [];
@@ -88,7 +79,7 @@ document.addEventListener("submit", async (e) => {
   const n = $("nn").value.trim();
   if (!n) return $("nn").focus();
   try {
-    go((await api("/api/worlds", send("POST", { name: n }))).id);
+    go((await api.createWorld(n)).id);
   } catch (err) {
     say(err.message);
   }
@@ -137,7 +128,7 @@ $("grid").addEventListener("click", async (e) => {
     i.onblur = async () => {
       try {
         if (i.value.trim() && i.value.trim() !== w.name)
-          await api("/api/worlds/" + id, send("PATCH", { name: i.value }));
+          await api.renameWorld(id, i.value);
       } catch (err) {
         say(err.message);
       }
@@ -155,7 +146,7 @@ $("grid").addEventListener("click", async (e) => {
   if (act === "del") {
     if (b.dataset.armed) {
       try {
-        await api("/api/worlds/" + id, { method: "DELETE" });
+        await api.deleteWorld(id);
       } catch (err) {
         say(err.message);
       }
