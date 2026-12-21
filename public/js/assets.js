@@ -8,6 +8,7 @@ import { dropFile, uploadFile } from "./media.js";
 import { renderWorkspace } from "./pane-view.js";
 import { IMGRE } from "./transfer.js";
 import { worldId } from "./world.js";
+import { mapUsing } from "./boards-model.js";
 
 export async function listAssets() {
   try {
@@ -145,6 +146,9 @@ function withoutPicture(card, file) {
 }
 
 async function deleteAsset(button, file) {
+  const map = mapUsing(state.boards.maps, file);
+  // A map is nothing without its picture, and it is not a card that can simply drop it.
+  if (map) return toast(`This picture is the map “${map.name}”. Delete the map first.`);
   const users = usersOf(file);
   if (button.dataset.armed !== "1") return askToDelete(button, users.length);
   for (const card of users) {

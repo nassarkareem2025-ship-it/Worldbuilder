@@ -49,3 +49,6 @@ export function toggleEdge(canvas, from, to) {
   const edges = canvas.edges.some(joins) ? canvas.edges.filter((e) => !joins(e)) : [...canvas.edges, { from, to }];
   return { ...canvas, edges };
 }
+
+/** The map drawn on this picture, if any. */
+export const mapUsing = (maps, file) => maps.find((map) => map.image === file);

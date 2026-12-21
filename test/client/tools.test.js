@@ -43,3 +43,10 @@ test("boards: cleaning, trash limit, free titles and canvas lines", async () => 
   assert.equal(m.toggleEdge(joined, "2", "1").edges.length, 0);
   assert.equal(m.removeNode(joined, "1").edges.length, 0);
 });
+
+test("boards: a map's picture is recognised, so Assets cannot delete it", async () => {
+  const { mapUsing } = await load("boards-model.js");
+  const maps = [{ id: "m", name: "North", image: "a.png" }];
+  assert.equal(mapUsing(maps, "a.png").name, "North");
+  assert.equal(mapUsing(maps, "b.png"), undefined);
+});
