@@ -276,6 +276,14 @@ main {
   flex: 1;
   min-height: 0;
   position: relative;
+  /* Card z-indexes grow with every click, so keep them from competing with menus. */
+  isolation: isolate;
+}
+/* The glass theme traps each panel's menus inside it, so the panels that own menus sit above the cards. */
+#side,
+.tabs {
+  position: relative;
+  z-index: 1;
 }
 .pane {
   display: flex;
@@ -353,7 +361,7 @@ main {
   padding: 0 16px 16px;
   flex: 1;
 }
-.ptags {
+.paliases {
   width: 100%;
   font-size: 13px;
   margin-bottom: 10px;
@@ -1465,6 +1473,7 @@ button:hover .ico,
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  margin: 0 0 26px;
 }
 .wquick button {
   display: inline-flex;
@@ -1700,4 +1709,54 @@ button:hover .ico,
 #tLayout .ico {
   width: 20px;
   height: 20px;
+}
+/* an outline around the contents of an expanded folder */
+#list li.fgroup {
+  display: block;
+  margin: 2px 0 4px calc(var(--d, 0) * 16px + 14px);
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--mute) 45%, transparent);
+  border-radius: 14px;
+  cursor: default;
+}
+#list li.fgroup:hover {
+  background: transparent;
+}
+.fgroup ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* where a dragged card will land when reordering */
+#list li.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+#list li.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+/* cover pictures standing in for a card's icon and graph dot */
+img.ico.icov {
+  object-fit: cover;
+  border-radius: 5px;
+  opacity: 1;
+}
+.gcover {
+  clip-path: circle(50%);
+}
+/* the small graph on an empty tab; clicking it opens the graph tab */
+.wgraph {
+  margin-top: 26px;
+}
+.wgraphbtn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.wgsvg {
+  display: block;
+  width: 100%;
+  height: 320px;
 }

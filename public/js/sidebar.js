@@ -4,7 +4,8 @@ import { iconType, svg } from "./icons.js";
 import { esc, norm } from "./util.js";
 import { $ } from "./dom.js";
 import { newCard } from "./cards.js";
-import { beginRename, delFolder, listHtml, newFolder, toggleFold } from "./folders.js";
+import { beginRename, delFolder, newFolder, toggleFold } from "./folders.js";
+import { listHtml } from "./sidebar-list.js";
 
 export function renderList() {
   const fd = state.docs.filter((d) => !state.q || norm(d.title).includes(norm(state.q)));

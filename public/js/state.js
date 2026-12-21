@@ -14,6 +14,7 @@ export const state = {
   zTop: 10,
   spaces: { active: null, list: [], docTabs: [], split: false },
   docs: [],
+  boards: { maps: [], canvases: [], trash: [] },
   curDoc: null,
 };
 

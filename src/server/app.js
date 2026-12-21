@@ -8,6 +8,8 @@ const { createRouter } = require("./router");
 const { pageRoutes } = require("./routes/pages");
 const { worldRoutes } = require("./routes/worlds");
 const { imageRoutes } = require("./routes/images");
+const { backupRoutes } = require("./routes/backups");
+const { createBackupsRepository } = require("./repositories/backups");
 const { assertAllowedHost, assertSameOrigin } = require("./security");
 const { sendText } = require("./http");
 const { HttpError, badRequest } = require("./errors");
@@ -41,6 +43,7 @@ function createApp(config, { log = console.error } = {}) {
   const dispatch = createRouter([
     ...pageRoutes({ config }),
     ...worldRoutes({ config, worlds }),
+    ...backupRoutes({ backups: createBackupsRepository(config, worlds) }),
     ...imageRoutes({
       config,
       worlds,

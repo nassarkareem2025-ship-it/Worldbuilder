@@ -4,6 +4,7 @@ import { esc, norm } from "./util.js";
 
 const RE = /\[\[([^\[\]]+?)\]\]/g;
 const mentions = (t) => [...new Set([...t.matchAll(RE)].map((m) => m[1].trim()))];
+/** Ids of the cards named in the text: typed as [[Title]], or underlined automatically. */
 function resolve(content, cards, self) {
   const by = new Map(cards.filter((c) => c.type !== "folder").map((c) => [norm(c.title), c.id]));
   const links = new Set(),
@@ -13,6 +14,9 @@ function resolve(content, cards, self) {
     if (!id) unresolved.push(t);
     else if (id !== self) links.add(id);
   }
+  const { map, auto } = linkIdx(cards, self, (name) => name);
+  const plainText = content.replace(RE, " ");
+  if (auto) for (const [name] of plainText.matchAll(auto)) links.add(map.get(name.toLowerCase()));
   return { links: [...links], unresolved };
 }
 export function recompute(cards) {
@@ -32,12 +36,12 @@ export function recompute(cards) {
 }
 export const renameIn = (t, o, n) =>
   t.replace(RE, (f, i) => (norm(i) === norm(o) ? "[[" + n + "]]" : f));
-const linkIdx = (self) => {
+const linkIdx = (cards, self, encode) => {
   const map = new Map();
-  for (const c of state.cards) {
+  for (const c of cards) {
     if (isFolder(c) || c.id === self) continue;
     for (const n of [c.title, ...(Array.isArray(c.aliases) ? c.aliases : [])]) {
-      const k = esc(String(n || "").trim()).toLowerCase();
+      const k = encode(String(n || "").trim()).toLowerCase();
       if (k.length > 1 && !map.has(k)) map.set(k, c.id);
     }
   }
@@ -51,7 +55,7 @@ const linkIdx = (self) => {
 };
 export const rendered = (t, self) => {
   t = String(t ?? "");
-  const { map, auto } = linkIdx(self);
+  const { map, auto } = linkIdx(state.cards, self, esc);
   const plain = (x) => {
     x = esc(x);
     return auto
@@ -76,7 +80,7 @@ export const rendered = (t, self) => {
 };
 export const hl = (t, self) => {
   t = String(t ?? "");
-  const { map, auto } = linkIdx(self);
+  const { map, auto } = linkIdx(state.cards, self, esc);
   const plain = (x) => {
     x = esc(x);
     return auto ? x.replace(auto, (w) => `<span class="lk" spellcheck="false">${w}</span>`) : x;

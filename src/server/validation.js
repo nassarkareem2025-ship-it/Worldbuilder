@@ -6,6 +6,20 @@ const { IMAGE_TYPES } = require("./patterns");
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isNonEmptyString = (value, maxLength) => typeof value === "string" && value.length > 0 && value.length <= maxLength;
 const jsonLength = (value) => JSON.stringify(value).length;
+const isPosition = (value) => value === undefined || (Number.isInteger(value) && value >= 0);
+
+const MAX_RELATIONS = 100;
+const MAX_LABEL = 60;
+const isIntegerIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+const isOptionalIn = (value, max) => value === undefined || isIntegerIn(value, 1, max);
+const isDate = (date) =>
+  date === undefined ||
+  (isPlainObject(date) && isIntegerIn(date.year, -1e9, 1e9) && isOptionalIn(date.month, 99) && isOptionalIn(date.day, 999));
+const isRelation = (relation) =>
+  isPlainObject(relation) && isNonEmptyString(relation.to, 100) &&
+  typeof relation.label === "string" && relation.label.length <= MAX_LABEL;
+const areRelations = (list) =>
+  list === undefined || (Array.isArray(list) && list.length <= MAX_RELATIONS && list.every(isRelation));
 
 /** Validates and trims a world name. */
 function parseWorldName(name, limits) {
@@ -21,7 +35,10 @@ function assertCard(card, limits) {
     isPlainObject(card) &&
     isNonEmptyString(card.id, limits.idLength) &&
     typeof card.title === "string" && card.title.length <= limits.cardTitleLength &&
-    isNonEmptyString(card.type, limits.cardTypeLength);
+    isNonEmptyString(card.type, limits.cardTypeLength) &&
+    isPosition(card.position) &&
+    isDate(card.date) &&
+    areRelations(card.relations);
   if (!valid) throw badRequest("Every card needs an id, a title and a type");
 }
 

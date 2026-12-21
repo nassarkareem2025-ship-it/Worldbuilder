@@ -1,19 +1,31 @@
 import { S, byId, curSpace, state, zmap } from "./state.js";
 import { MAX, isFolder } from "./model.js";
 import { $, ws } from "./dom.js";
-import { renderTabs, saveSpaces } from "./tabs.js";
+import { saveSpaces } from "./tabs.js";
+import { renderTabs } from "./tab-bar.js";
 import { relayout } from "./layout.js";
 import { renderList } from "./sidebar.js";
 import { renderWorkspace } from "./pane-view.js";
 import { renderGraph } from "./graph.js";
+import { renderTimeline } from "./timeline.js";
+import { renderMaps } from "./maps.js";
+import { renderCanvas } from "./canvas.js";
+import { VIEW_TABS } from "./view-list.js";
 import { motion } from "./ui.js";
 import { toggleFold } from "./folders.js";
 import { renderAssets } from "./assets.js";
 
+const RENDERERS = {
+  graph: () => (window.d3 ? renderGraph() : ($("gsvg").innerHTML = "")),
+  timeline: () => renderTimeline(),
+  maps: () => renderMaps(),
+  canvas: () => renderCanvas(),
+  assets: () => renderAssets(),
+};
 function applyPanes() {
   const sp = !!state.spaces.split;
   ws.hidden = !(state.view === "work" || (state.view === "doc" && sp));
-  $("graph").hidden = state.view !== "graph";
+  VIEW_TABS.forEach((view) => ($(view.element).hidden = state.view !== view.id));
   $("assets").hidden = state.view !== "assets";
   $("docv").hidden = !(state.curDoc && (state.view === "doc" || (state.view === "work" && sp)));
 }
@@ -21,15 +33,14 @@ export function setView(v) {
   state.view = v;
   applyPanes();
   renderTabs();
-  if (v === "assets") renderAssets();
-  if (v === "graph") window.d3 ? renderGraph() : ($("gsvg").innerHTML = "");
+  if (RENDERERS[v]) RENDERERS[v]();
   else if (state.spaces.list.length) relayout();
 }
 export function renderAll() {
   renderTabs();
   renderList();
   renderWorkspace();
-  if (state.view === "graph") renderGraph();
+  if (state.view !== "assets") RENDERERS[state.view]?.();
 }
 export function openCard(id) {
   if (isFolder(byId(id))) {

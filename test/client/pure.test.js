@@ -36,6 +36,13 @@ test("model: normalize repairs malformed cards and strips unsafe refs", async ()
   assert.equal(isFolder(null), false);
 });
 
+test("model: normalize turns old tags into aliases without repeats", async () => {
+  const { normalize } = await load("model.js");
+  const card = normalize({ id: "a", aliases: ["Sand Folk"], tags: [" sand folk ", "Vael", "", 7] });
+  assert.deepEqual(card.aliases, ["Sand Folk", "Vael"]);
+  assert.equal("tags" in card, false);
+});
+
 test("links: renameIn rewrites only matching [[links]]", async () => {
   const { renameIn } = await load("links.js");
   assert.equal(renameIn("see [[Sarab]] and [[Other]]", "sarab", "Planet X"), "see [[Planet X]] and [[Other]]");
@@ -80,4 +87,15 @@ test("geometry: autoRect lays out columns and grid without overlap", async () =>
   assert.equal(single.x, (1000 - single.w) / 2);
   const q = autoRect(3, 4, 1000, 600, "grid");
   assert.equal(q.y > 0 && q.x > 0, true);
+});
+
+test("links: underlined titles and aliases count as connections", async () => {
+  const { recompute } = await load("links.js");
+  const cards = [
+    { id: "1", title: "Sarab", type: "planet", sections: [{ text: "" }], aliases: ["the red world"] },
+    { id: "2", title: "Al-Ard", type: "planet", sections: [{ text: "" }], aliases: [] },
+    { id: "3", title: "Jinn", type: "species", sections: [{ text: "From the red world, not al-ardian. Jinn." }], aliases: [] },
+  ];
+  recompute(cards);
+  assert.deepEqual(cards[2].links, ["1"]);
 });

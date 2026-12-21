@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;600&display=swap">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/css/world.css">
+  <link rel="stylesheet" href="/css/tools.css">
 </head>
 <body>
 <div id="app">
@@ -16,7 +17,7 @@
       <a id="home" href="/worlds.html">← All worlds</a>
       <div class="hrow"><h1 id="wname">Worldbuilder</h1><button id="new" class="plusbtn" title="New card or folder" aria-label="New card or folder" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
     </header>
-    <input id="q" type="search" placeholder="Search titles and tags" aria-label="Search cards">
+    <input id="q" type="search" placeholder="Search titles and aliases" aria-label="Search cards">
     <div id="note" hidden>Can’t reach the local server, so changes won’t be saved. Check that “node server.js” is still running.</div>
     <ul id="list"></ul>
   </aside>
@@ -24,11 +25,9 @@
     <div class="tabs island">
       <div id="wtabs" class="wtabs"></div>
       <button id="wAdd" aria-label="New tab or document" title="New tab or document">＋</button>
-      <button id="tGraph">Graph</button>
-      <button id="tAssets" title="Pictures you have uploaded to this world">Assets</button>
-      <button id="tSplit" title="Show the open document beside your cards">Split</button>
       <span class="sp"></span>
       <span id="toast"></span>
+      <button id="tSplit" title="Show the open document beside your cards">Split</button>
       <button id="tLayout" class="ic2"></button>
       <button id="tidy" title="Put the cards back in their default layout">Fix</button>
       <button id="setBtn" title="Settings" aria-label="Settings" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -36,6 +35,12 @@
     <div id="stage">
     <div id="ws"></div>
     <section id="graph" class="island" hidden><svg id="gsvg"></svg></section>
+    <section id="timeline" class="island fullview" hidden>
+      <div class="ahead"><h2>Timeline</h2><span class="sp"></span><input id="tlNew" placeholder="year-month-day" aria-label="Date to add"><button id="tlAdd" class="pri">Add a card…</button></div>
+      <ol id="tlList"></ol>
+    </section>
+    <section id="mapsv" class="island fullview" hidden></section>
+    <section id="canvasv" class="island fullview" hidden></section>
     <section id="assets" class="island" hidden>
       <div class="ahead"><h2>Assets</h2><span id="astat" class="asub"></span><span class="sp"></span><button id="aUp" class="pri">Upload images</button></div>
       <div id="adrop" tabindex="0" role="button" aria-label="Upload images">Drop pictures here, or click to choose them</div>
@@ -65,7 +70,10 @@
     <div id="setMenu" class="dmenu" hidden>
       <div class="mhd">Settings</div>
       <button id="appBtn">Appearance</button>
+      <button id="setAssets">Assets</button>
       <button id="backup">Backup (copy text)</button>
+      <button id="historyBtn">Restore a backup…</button>
+      <button id="trashBtn">Trash</button>
       <div class="msep"></div>
       <button id="exportBtn">Export world…</button>
       <button id="importBtn">Import world…</button>
@@ -96,6 +104,16 @@
     <button id="impCancel">Cancel</button>
   </div>
 </dialog>
+<dialog id="pal" aria-label="Quick open">
+  <input id="palInput" type="text" autocomplete="off" aria-label="Search">
+  <ul id="palList" role="listbox"></ul>
+</dialog>
+<dialog id="listDlg">
+  <h3 id="listTitle"></h3>
+  <ul id="listRows"></ul>
+  <div class="row"><span class="sp"></span><button id="listClose">Close</button></div>
+</dialog>
+<div id="peek" class="island" role="tooltip" hidden></div>
 <dialog id="lb"><img alt=""></dialog>
 <script src="/vendor/d3.min.js"></script>
 <script type="module" src="/js/main.js"></script>

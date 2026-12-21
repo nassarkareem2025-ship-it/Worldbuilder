@@ -13,6 +13,8 @@ import { saveDocs } from "./documents.js";
 import { toDataUrl } from "./util.js";
 import { listAssets, renderAssets } from "./assets.js";
 import { worldId } from "./world.js";
+import { normalizeBoards } from "./boards-model.js";
+import { saveBoards } from "./boards.js";
 
 export const IMGRE = /[a-f0-9]{16}\.(?:png|jpg|webp|gif)/g;
 async function exportWorld() {
@@ -20,7 +22,7 @@ async function exportWorld() {
   try {
     const { list } = await listAssets();
     const files = new Set(list.map((i) => i.file));
-    state.cards.forEach((c) => (JSON.stringify(c).match(IMGRE) || []).forEach((f) => files.add(f)));
+    (JSON.stringify([state.cards, state.boards]).match(IMGRE) || []).forEach((f) => files.add(f));
     const images = {};
     for (const f of files) {
       try {
@@ -35,6 +37,7 @@ async function exportWorld() {
       name: $("wname").textContent,
       cards: state.cards,
       docs: state.docs,
+      boards: state.boards,
       images,
     };
     const blob = new Blob([JSON.stringify(out)], { type: "application/json" });
@@ -57,6 +60,18 @@ async function exportWorld() {
     toast("Export failed: " + err.message);
   }
 }
+const mergeById = (kept, incoming) => [...new Map([...kept, ...incoming].map((item) => [item.id, item])).values()];
+
+async function importBoards(raw, replace) {
+  const incoming = normalizeBoards(raw);
+  state.boards = {
+    maps: mergeById(replace ? [] : state.boards.maps, incoming.maps),
+    canvases: mergeById(replace ? [] : state.boards.canvases, incoming.canvases),
+    trash: state.boards.trash,
+  };
+  await saveBoards();
+}
+
 let pendingImport = null;
 async function runImport(replace) {
   const data = pendingImport;
@@ -107,6 +122,7 @@ async function runImport(replace) {
       if (state.curDoc && !state.docs.some((d) => d.id === state.curDoc.id)) state.curDoc = null;
       await saveDocs();
     }
+    if (data.boards) await importBoards(fix(data.boards), replace);
     await reload();
     {
       const c0 = state.cards.find((c) => !isFolder(c));

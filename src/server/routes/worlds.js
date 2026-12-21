@@ -2,6 +2,7 @@
 
 const { sendJson, readJson } = require("../http");
 const { parseWorldName, assertCards, assertWorkspaces, assertDocs } = require("../validation");
+const { assertBoards } = require("../validation-boards");
 
 const ID = "(?<id>[a-f0-9]{12})";
 const OK = { ok: true };
@@ -61,6 +62,7 @@ function worldRoutes({ config, worlds }) {
     ...subResource("cards", { read: worlds.getCards, write: worlds.setCards, assertValid: assertCards }, limits),
     ...subResource("workspaces", { read: worlds.getWorkspaces, write: worlds.setWorkspaces, assertValid: assertWorkspaces }, limits),
     ...subResource("docs", { read: worlds.getDocs, write: worlds.setDocs, assertValid: assertDocs }, limits),
+    ...subResource("boards", { read: worlds.getBoards, write: worlds.setBoards, assertValid: assertBoards }, limits),
   ];
 }
 

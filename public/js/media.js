@@ -4,10 +4,15 @@ import { toast } from "./ui.js";
 import { save } from "./cards.js";
 import { renderWorkspace } from "./pane-view.js";
 import { worldId } from "./world.js";
+import { okFile } from "./model.js";
 
 export const IMGTYPES = "image/png,image/jpeg,image/webp,image/gif";
-export const okFile = (f) => typeof f === "string" && /^[a-f0-9]{16}\.(png|jpg|webp|gif)$/.test(f);
-export const usedAnywhere = (f) => state.cards.some((x) => JSON.stringify(x).includes(f));
+export { okFile };
+/** Every picture file a card refers to. */
+export const filesOfCard = (card) =>
+  [...(card.images || []), card.cover, ...(card.sections || []).flatMap((s) => (s.items || []).map((t) => t?.file))].filter(okFile);
+/** True while a card, a map or the trash still shows the picture. */
+export const usedAnywhere = (f) => JSON.stringify([state.cards, state.boards]).includes(f);
 export const dropFile = (f) => fetch(`/api/worlds/${worldId}/images/${f}`, { method: "DELETE" });
 export async function uploadFile(f) {
   if (!f.type.startsWith("image/")) return null;

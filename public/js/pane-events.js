@@ -1,8 +1,10 @@
 import { byId, curSpace, state } from "./state.js";
 import { $, ws } from "./dom.js";
 import { r4, uid } from "./util.js";
+import { uniqueNames } from "./model.js";
 import { arm } from "./ui.js";
-import { saveSpaces } from "./tabs.js";
+import { openViewTab, saveSpaces } from "./tabs.js";
+import { VIEW_IDS } from "./view-list.js";
 import { focusPane, place, wsSize } from "./layout.js";
 import { clampRect } from "./geometry.js";
 import { createCard, newCard, removeCard, removeImage, save, scheduleSave } from "./cards.js";
@@ -43,8 +45,7 @@ const WELCOME_SHORTCUTS = {
     $("new").click();
   },
   doc: () => newDoc(),
-  graph: () => setView("graph"),
-  assets: () => setView("assets"),
+  ...Object.fromEntries(VIEW_IDS.map((id) => [id, () => openViewTab(id)])),
 };
 
 function onWelcomeClick(e) {
@@ -97,11 +98,7 @@ function onInput(e) {
 
 // ---- Header fields and file pickers ------------------------------------------------------------
 
-const parseTags = (value) =>
-  value
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+const parseAliases = (value) => uniqueNames(value.split(","));
 
 const refreshListAndPanes = () => {
   renderList();
@@ -124,10 +121,10 @@ const CHANGE_HANDLERS = [
     },
   ],
   [
-    ".ptags",
+    ".paliases",
     async (el, id) => {
-      await save(id, { tags: parseTags(el.value) });
-      renderList();
+      await save(id, { aliases: parseAliases(el.value) });
+      refreshListAndPanes();
     },
   ],
   [".pfolder", (el, id) => moveTo(id, el.value || null)],

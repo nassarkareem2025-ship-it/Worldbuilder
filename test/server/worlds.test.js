@@ -104,3 +104,12 @@ test("error responses never leak internals", async () => {
   const res = await app.request("GET", "/api/worlds/aaaaaaaaaaaa");
   assert.doesNotMatch(res.text, /ENOENT|\/tmp|at .*\.js/);
 });
+
+test("accepts a card position and rejects a bad one", async () => {
+  const world = await createWorld();
+  const url = `/api/worlds/${world.id}/cards`;
+  assert.equal((await app.json("PUT", url, [card({ position: 3 })])).status, 200);
+  for (const position of [-1, 1.5, "1", null]) {
+    assert.equal((await app.json("PUT", url, [card({ position })])).status, 400, JSON.stringify(position));
+  }
+});

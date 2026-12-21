@@ -104,6 +104,11 @@ function createWorldsRepository(config, now = () => new Date()) {
       update(id, (world) => { world.docs = docs; });
     },
 
+    getBoards: (id) => load(id).boards ?? null,
+    setBoards(id, boards) {
+      update(id, (world) => { world.boards = boards; });
+    },
+
     /** Throws 404 unless the world exists. */
     assertExists(id) {
       load(id);

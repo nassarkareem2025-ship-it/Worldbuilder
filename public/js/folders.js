@@ -1,220 +1,166 @@
-import { S, byId, state } from "./state.js";
+// Folder actions: opening and closing, moving, ordering, creating, renaming and deleting.
+import { byId, state } from "./state.js";
 import { isFolder } from "./model.js";
-import { iconColor, iconFor, svg } from "./icons.js";
 import { esc, norm } from "./util.js";
 import { $ } from "./dom.js";
 import { dbDel, dbPut } from "./storage.js";
+import { compareSiblings, placeBeside } from "./order.js";
 import { createCard, reload, save } from "./cards.js";
 import { toast } from "./ui.js";
 import { renderList } from "./sidebar.js";
 import { renderAll } from "./views.js";
 import { worldId } from "./world.js";
 
-let collapsed = new Set();
-try {
-  collapsed = new Set(JSON.parse(localStorage.getItem("wb-fold-" + worldId) || "[]"));
-} catch (e) {}
+const FOLD_KEY = "wb-fold-" + worldId;
+const MAX_NESTING = 100;
+const CYCLE_MESSAGE = "A folder can’t go inside itself.";
+
+function loadCollapsed() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(FOLD_KEY) || "[]"));
+  } catch (error) {
+    return new Set();
+  }
+}
+const collapsed = loadCollapsed();
+
 const saveFold = () => {
   try {
-    localStorage.setItem("wb-fold-" + worldId, JSON.stringify([...collapsed]));
-  } catch (e) {}
+    localStorage.setItem(FOLD_KEY, JSON.stringify([...collapsed]));
+  } catch (error) {
+    // Storage can be unavailable; folders then simply start open next time.
+  }
 };
+
+/** True unless the user has closed this row. */
+export const isOpen = (id) => !collapsed.has(id);
+
+/** Opens a closed row, or closes an open one. */
 export function toggleFold(id) {
   collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id);
   saveFold();
   renderList();
 }
-const folderOf = (c) => (c && c.folder && c.folder !== c.id && byId(c.folder) ? c.folder : null);
-function inside(id, anc) {
-  let n = 0,
-    cur = byId(id);
-  while (cur && n++ < 100) {
-    const p = folderOf(cur);
-    if (!p) return false;
-    if (p === anc) return true;
-    cur = byId(p);
+
+/** The id of the card's parent, or null at the top level. */
+export const folderOf = (card) =>
+  card && card.folder && card.folder !== card.id && byId(card.folder) ? card.folder : null;
+
+function inside(id, ancestorId) {
+  let current = byId(id);
+  for (let steps = 0; current && steps < MAX_NESTING; steps++) {
+    const parent = folderOf(current);
+    if (!parent) return false;
+    if (parent === ancestorId) return true;
+    current = byId(parent);
   }
   return false;
 }
-export async function moveTo(id, fid) {
-  const c = byId(id);
-  if (!c) return;
-  if (fid && (fid === id || (isFolder(c) && inside(fid, id)))) {
-    toast("A folder can’t go inside itself.");
-    renderAll();
-    return;
+
+/** Moves a card into a folder, or to the top level when the folder is null. */
+export async function moveTo(id, folderId) {
+  const card = byId(id);
+  if (!card) return;
+  if (folderId && (folderId === id || (isFolder(card) && inside(folderId, id)))) {
+    toast(CYCLE_MESSAGE);
+    return renderAll();
   }
-  if ((c.folder || null) === (fid || null)) return;
-  await save(id, { folder: fid || null });
-  if (fid && collapsed.has(fid)) {
-    collapsed.delete(fid);
-    saveFold();
-  }
+  if ((card.folder || null) === (folderId || null)) return;
+  await save(id, { folder: folderId || null, position: undefined });
+  if (folderId && collapsed.delete(folderId)) saveFold();
   renderAll();
 }
+
+/** Puts a card just before or after another one, moving it into that card's folder. */
+export async function placeCard(id, spot) {
+  const card = byId(id),
+    target = byId(spot.targetId);
+  if (!card || !target) return;
+  const parent = folderOf(target);
+  if (parent === id || (parent && inside(parent, id))) return toast(CYCLE_MESSAGE);
+  const siblings = state.cards.filter((c) => folderOf(c) === parent).sort(compareSiblings);
+  await dbPut(placeBeside(siblings, { ...card, folder: parent }, spot));
+  await reload();
+  renderAll();
+}
+
+/** Creates a folder with a free name and starts renaming it. */
 export async function newFolder() {
-  let n = 1,
-    t = "New folder";
-  while (state.cards.some((c) => norm(c.title) === norm(t))) t = "New folder " + ++n;
-  const c = await createCard(t, "folder", []);
-  if (!c) return;
+  let number = 1,
+    title = "New folder";
+  while (state.cards.some((c) => norm(c.title) === norm(title))) title = "New folder " + ++number;
+  const folder = await createCard(title, "folder", []);
+  if (!folder) return;
   renderAll();
-  beginRename(c.id);
+  beginRename(folder.id);
 }
+
+function renameInput(title) {
+  const input = document.createElement("input");
+  input.className = "fren";
+  input.value = title;
+  input.maxLength = 80;
+  input.setAttribute("aria-label", "Folder name");
+  input.onclick = (event) => event.stopPropagation();
+  return input;
+}
+
+async function finishRename(id, name) {
+  if (name && name.trim() && name.trim() !== byId(id).title) await save(id, { title: name });
+  renderList();
+}
+
+/** Swaps a folder's name for a text box until Enter, Escape or a click elsewhere. */
 export function beginRename(id) {
-  const el = $("list").querySelector(`[data-fid="${id}"] .fname`);
-  if (!el) return;
-  const i = document.createElement("input");
-  i.className = "fren";
-  i.value = byId(id).title;
-  i.maxLength = 80;
-  i.setAttribute("aria-label", "Folder name");
-  el.replaceWith(i);
-  i.focus();
-  i.select();
+  const label = $("list").querySelector(`[data-fid="${id}"] .fname`);
+  if (!label) return;
+  const input = renameInput(byId(id).title);
+  label.replaceWith(input);
+  input.focus();
+  input.select();
   let done = false;
-  const fin = async (ok) => {
+  const finish = (keep) => {
     if (done) return;
     done = true;
-    if (ok && i.value.trim() && i.value.trim() !== byId(id).title)
-      await save(id, { title: i.value });
-    renderList();
+    finishRename(id, keep ? input.value : null);
   };
-  i.onblur = () => fin(true);
-  i.onkeydown = (e) => {
-    if (e.key === "Enter") fin(true);
-    if (e.key === "Escape") fin(false);
+  input.onblur = () => finish(true);
+  input.onkeydown = (event) => {
+    if (event.key === "Enter") finish(true);
+    if (event.key === "Escape") finish(false);
   };
-  i.onclick = (e) => e.stopPropagation();
 }
+
+/** Deletes a folder, moving what was in it up one level. */
 export async function delFolder(id) {
-  const f = byId(id);
-  if (!f) return;
-  const up = folderOf(f);
-  const kids = state.cards.filter((c) => c.folder === id).map((c) => ({ ...c, folder: up }));
-  if (kids.length) await dbPut(kids);
+  const folder = byId(id);
+  if (!folder) return;
+  const parent = folderOf(folder);
+  const children = state.cards.filter((c) => c.folder === id).map((c) => ({ ...c, folder: parent }));
+  if (children.length) await dbPut(children);
   await dbDel(id);
   await reload();
   collapsed.delete(id);
   renderAll();
   toast("Folder deleted. Its cards moved up a level.");
 }
-const expander = (id, has, open) =>
-  has
-    ? `<button class="fold" data-fold="${id}" aria-label="${open ? "Collapse" : "Expand"}">${open ? "▾" : "▸"}</button>`
-    : `<span class="fold"></span>`;
-function cardRow(c, d, has, open) {
-  return `<li data-id="${c.id}" draggable="true" style="--d:${d}" class="${S.open.includes(c.id) ? "open" : ""} ${c.id === state.focusId ? "on" : ""}">${expander(c.id, has, open)}${iconFor(c)}<span class="lt">${esc(c.title)}</span><small>${esc(c.type)}</small></li>`;
-}
-function folderRow(c, d, n, open) {
-  return `<li class="frow" data-fid="${c.id}" draggable="true" style="--d:${d}">${expander(c.id, n > 0, open)}${svg(open && n > 0 ? "folder-open" : "folder", iconColor(c))}<span class="fname">${esc(c.title)}</span><small>${n || ""}</small><span class="fact"><button data-fren="${c.id}" aria-label="Rename folder" title="Rename">${svg("pencil")}</button><button data-fdel="${c.id}" aria-label="Delete folder" title="Delete folder (cards inside are kept)">${svg("x")}</button></span></li>`;
-}
-export function listHtml() {
-  if (state.q) {
-    return state.cards
-      .filter(
-        (c) =>
-          !isFolder(c) &&
-          (norm(c.title).includes(norm(state.q)) ||
-            c.tags.some((t) => norm(t).includes(norm(state.q)))),
-      )
-      .map((c) => cardRow(c, 0, false, false))
-      .join("");
-  }
-  const kids = new Map();
-  for (const c of state.cards) {
-    const p = folderOf(c);
-    if (!kids.has(p)) kids.set(p, []);
-    kids.get(p).push(c);
-  }
-  const seen = new Set();
-  let out = "";
-  const hide = (p) => {
-    for (const k of kids.get(p) || []) {
-      if (seen.has(k.id)) continue;
-      seen.add(k.id);
-      hide(k.id);
-    }
-  };
-  const walk = (p, d) => {
-    const arr = (kids.get(p) || [])
-      .slice()
-      .sort((a, b) => isFolder(b) - isFolder(a) || a.title.localeCompare(b.title));
-    for (const c of arr) {
-      if (seen.has(c.id)) continue;
-      seen.add(c.id);
-      const ch = kids.get(c.id) || [],
-        open = !collapsed.has(c.id);
-      out += isFolder(c) ? folderRow(c, d, ch.length, open) : cardRow(c, d, ch.length > 0, open);
-      if (ch.length) {
-        if (open) walk(c.id, d + 1);
-        else hide(c.id);
-      }
-    }
-  };
-  walk(null, 0);
-  for (const c of state.cards)
-    if (!seen.has(c.id)) {
-      seen.add(c.id);
-      out += isFolder(c) ? folderRow(c, 0, 0, true) : cardRow(c, 0, false, false);
-    }
-  return out;
-}
-export function folderSelectHtml(c) {
-  const cur = c.folder && byId(c.folder) ? c.folder : "";
-  const opts = [];
-  const walk = (p, d) =>
-    state.cards
-      .filter((x) => isFolder(x) && folderOf(x) === p)
-      .sort((a, b) => a.title.localeCompare(b.title))
-      .forEach((f) => {
-        opts.push([f.id, "  ".repeat(d) + f.title]);
-        walk(f.id, d + 1);
-      });
-  walk(null, 0);
-  const parentIsCard = cur && !isFolder(byId(cur));
-  return `<label class="pfl">Folder <select class="pfolder" aria-label="Folder"><option value="">No folder</option>${opts.map(([id, t]) => `<option value="${id}" ${id === cur ? "selected" : ""}>${esc(t)}</option>`).join("")}${parentIsCard ? `<option value="${cur}" selected>Inside card: ${esc(byId(cur).title)}</option>` : ""}</select></label>`;
-}
-let dragId = null;
-const clearDrop = () =>
-  $("list")
-    .querySelectorAll(".dropt")
-    .forEach((x) => x.classList.remove("dropt"));
 
-export function bindFolders() {
-  $("list").addEventListener("dragstart", (e) => {
-    const li = e.target.closest("li[data-id],li[data-fid]");
-    if (!li) return;
-    dragId = li.dataset.id || li.dataset.fid;
-    e.dataTransfer.setData("text/plain", "wb:" + dragId);
-    e.dataTransfer.effectAllowed = "move";
-    $("list").classList.add("dragging");
-  });
-  $("list").addEventListener("dragend", () => {
-    dragId = null;
-    $("list").classList.remove("dragging");
-    clearDrop();
-  });
-  $("list").addEventListener("dragover", (e) => {
-    if (!dragId) return;
-    const t = e.target.closest(".frow,.rootdrop");
-    if (!t) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    if (!t.classList.contains("dropt")) {
-      clearDrop();
-      t.classList.add("dropt");
-    }
-  });
-  $("list").addEventListener("drop", (e) => {
-    if (!dragId) return;
-    const t = e.target.closest(".frow,.rootdrop");
-    if (!t) return;
-    e.preventDefault();
-    const id = dragId;
-    dragId = null;
-    $("list").classList.remove("dragging");
-    clearDrop();
-    moveTo(id, t.dataset.fid || null);
-  });
+function folderChoices(parentId = null, depth = 0) {
+  return state.cards
+    .filter((x) => isFolder(x) && folderOf(x) === parentId)
+    .sort((a, b) => a.title.localeCompare(b.title))
+    .flatMap((f) => [[f.id, "  ".repeat(depth) + f.title], ...folderChoices(f.id, depth + 1)]);
+}
+
+/** The "Folder" drop-down shown on a card. */
+export function folderSelectHtml(card) {
+  const current = card.folder && byId(card.folder) ? card.folder : "";
+  const options = folderChoices()
+    .map(([id, title]) => `<option value="${id}" ${id === current ? "selected" : ""}>${esc(title)}</option>`)
+    .join("");
+  const inCard =
+    current && !isFolder(byId(current))
+      ? `<option value="${current}" selected>Inside card: ${esc(byId(current).title)}</option>`
+      : "";
+  return `<label class="pfl">Folder <select class="pfolder" aria-label="Folder"><option value="">No folder</option>${options}${inCard}</select></label>`;
 }

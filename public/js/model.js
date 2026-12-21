@@ -1,5 +1,5 @@
-
-import { uid } from "./util.js";
+import { norm, uid } from "./util.js";
+import { cleanDate, cleanRelations } from "./card-fields.js";
 
 /** The page that lists all worlds. */
 export const WORLDS_PAGE = "/worlds.html";
@@ -111,9 +111,25 @@ const COLORS = [
 ];
 export const color = (t) => (t === "folder" ? "#d9a441" : COLORS[Math.max(0, TYPES.indexOf(t))]);
 export const isFolder = (c) => !!c && c.type === "folder";
+/** True for a file name the server could have given an uploaded picture. */
+export const okFile = (f) => typeof f === "string" && /^[a-f0-9]{16}\.(png|jpg|webp|gif)$/.test(f);
 export const allText = (c) => c.sections.map((s) => s.text).join("\n");
+/** Trims the names and drops non-text, blank and repeated ones (ignoring case). */
+export function uniqueNames(names) {
+  const byKey = new Map();
+  for (const name of names) {
+    if (typeof name !== "string" || !name.trim()) continue;
+    if (!byKey.has(norm(name))) byKey.set(norm(name), name.trim());
+  }
+  return [...byKey.values()];
+}
+const listOf = (value) => (Array.isArray(value) ? value : []);
 export function normalize(c) {
-  const n = { tags: [], images: [], links: [], unresolved: [], ...c };
+  const n = { images: [], links: [], unresolved: [], ...c };
+  // Older cards stored these names as tags.
+  n.aliases = uniqueNames([...listOf(n.aliases), ...listOf(n.tags)]);
+  delete n.tags;
+  if (!Number.isInteger(n.position) || n.position < 0) delete n.position;
   if (!Array.isArray(n.sections)) n.sections = [{ id: uid(), title: "", text: n.content || "" }];
   n.refs = (Array.isArray(n.refs) ? n.refs : [])
     .filter((r) => r && typeof r.url === "string" && /^https?:\/\//i.test(r.url))
@@ -122,6 +138,8 @@ export function normalize(c) {
     x = x || {};
     return { ...x, id: x.id || uid(), title: String(x.title ?? ""), text: String(x.text ?? "") };
   });
+  n.date = cleanDate(n.date);
+  n.relations = cleanRelations(n.relations);
   delete n.content;
   delete n.image;
   return n;

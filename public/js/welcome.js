@@ -1,60 +1,73 @@
+// What an empty tab shows: starting points for a new world, or an overview of an existing one.
 import { state } from "./state.js";
-import { KINDS, isFolder } from "./model.js";
+import { KINDS, isFolder, okFile } from "./model.js";
 import { iconFor, iconType, svg } from "./icons.js";
 import { esc } from "./util.js";
 import { $ } from "./dom.js";
-import { okFile } from "./media.js";
 import { worldId } from "./world.js";
+import { VIEW_TABS } from "./view-list.js";
+import { excerptOf, pictureOf, recentItems, worldStats } from "./welcome-stats.js";
 
+const imageUrl = (file) => `/images/${worldId}/${file}`;
+
+const kindTile = ([kind, label, description]) =>
+  `<button class="stile" data-kind="${kind}"><b>${iconType(kind)}${label}</b><em>${description}</em></button>`;
+
+const emptyWorldHtml = () =>
+  `<div class="suggest island"><h2>Your world is empty</h2><p>Begin with one of these. Each comes with sections you can fill in, rename, or delete.</p><div class="skinds">${KINDS.map(kindTile).join("")}</div></div>`;
+
+const statHtml = (value, label) =>
+  `<div class="wstat"><b>${value.toLocaleString()}</b><span>${label}</span></div>`;
+
+const statsHtml = ({ words, cards, connections }) =>
+  `<div class="wstats">${statHtml(words, "words")}${statHtml(cards, cards === 1 ? "card" : "cards")}${statHtml(connections, connections === 1 ? "connection" : "connections")}</div>`;
+
+const thumbHtml = (card) =>
+  okFile(card.cover)
+    ? `<img class="wthumb" src="${imageUrl(card.cover)}" alt="">`
+    : `<span class="wico">${iconFor(card)}</span>`;
+
+const cardRowHtml = ({ id, title, source }) =>
+  `<button class="wrow" data-wc="${id}">${thumbHtml(source)}<span>${esc(title)}</span><small>${esc(source.type)}</small></button>`;
+
+const docRowHtml = ({ id, title }) =>
+  `<button class="wrow" data-wd="${id}"><span class="wico">${svg("file-text")}</span><span>${esc(title)}</span><small>document</small></button>`;
+
+const ROW_HTML = { card: cardRowHtml, doc: docRowHtml };
+const OPEN_ATTRIBUTE = { card: "data-wc", doc: "data-wd" };
+
+function featureHtml(item) {
+  if (!item) return "";
+  const isCard = item.kind === "card";
+  const picture = isCard ? pictureOf(item.source) : null;
+  const kind = isCard ? item.source.type : "document";
+  const background = picture ? ` style="background-image:url(${imageUrl(picture)})"` : "";
+  return `<button class="wfeat${picture ? "" : " plain"}" ${OPEN_ATTRIBUTE[item.kind]}="${item.id}"${background}><small>Pick up where you left off · ${esc(kind)}</small><strong>${esc(item.title)}</strong><em>${esc(excerptOf(item))}</em></button>`;
+}
+
+function columnsHtml(recent) {
+  const featured = recent.find((item) => item.kind === "card") || recent[0];
+  const rows = recent.map((item) => ROW_HTML[item.kind](item)).join("");
+  return `<div class="wcols"><div>${featureHtml(featured)}</div><div><h3>Recent</h3><div class="wrecent">${rows}</div></div></div>`;
+}
+
+const viewButton = ({ id, label }) => `<button data-wq="${id}">${svg(id)} ${label}</button>`;
+
+const quickHtml = () =>
+  `<div class="wquick"><button data-wq="card">${svg("file-text")} New card</button><button data-wq="doc">${svg("file-text")} New document</button>${VIEW_TABS.filter((view) => view.id !== "graph").map(viewButton).join("")}</div>`;
+
+const graphWidgetHtml = () =>
+  `<div class="wgraph"><h3>Graph</h3><button class="wgraphbtn" data-wq="graph" aria-label="Open the graph in its own tab"><svg class="wgsvg" aria-hidden="true"></svg></button></div>`;
+
+function overviewHtml(cards) {
+  const title = esc($("wname").textContent || "Your world");
+  const stats = statsHtml(worldStats(cards, state.docs));
+  const columns = columnsHtml(recentItems(cards, state.docs));
+  return `<div class="suggest island"><div class="welcome"><h2>${title}</h2>${stats}${quickHtml()}${columns}${graphWidgetHtml()}</div></div>`;
+}
+
+/** The HTML for a tab with no cards open. */
 export function suggestHtml() {
-  const real = state.cards.filter((c) => !isFolder(c));
-  if (!real.length)
-    return `<div class="suggest island"><h2>Your world is empty</h2><p>Begin with one of these. Each comes with sections you can fill in, rename, or delete.</p><div class="skinds">${KINDS.map((k) => `<button class="stile" data-kind="${k[0]}"><b>${iconType(k[0])}${k[1]}</b><em>${k[2]}</em></button>`).join("")}</div></div>`;
-  const wc = (t) => (String(t || "").match(/[\p{L}\p{N}'’-]+/gu) || []).length;
-  const words =
-    real.reduce((n, c) => n + c.sections.reduce((m, x) => m + (x.kind ? 0 : wc(x.text)), 0), 0) +
-    state.docs.reduce((n, d) => n + wc(String(d.html || "").replace(/<[^>]+>/g, " ")), 0);
-  const conns = real.reduce((n, c) => n + (c.links || []).length, 0);
-  const rec = [
-    ...real.map((c) => ({ k: "c", id: c.id, t: c.title, at: c.updatedAt || "", c })),
-    ...state.docs.map((d) => ({ k: "d", id: d.id, t: d.title, at: d.updatedAt || "" })),
-  ]
-    .sort((a, b) => String(b.at).localeCompare(String(a.at)))
-    .slice(0, 6);
-  const cvr = (c) => (okFile(c.cover) ? c.cover : null);
-  const rows = rec
-    .map((r) =>
-      r.k === "c"
-        ? `<button class="wrow" data-wc="${r.id}">${cvr(r.c) ? `<img class="wthumb" src="/images/${worldId}/${cvr(r.c)}" alt="">` : `<span class="wico">${iconFor(r.c)}</span>`}<span>${esc(r.t)}</span><small>${esc(r.c.type)}</small></button>`
-        : `<button class="wrow" data-wd="${r.id}"><span class="wico">${svg("file-text")}</span><span>${esc(r.t)}</span><small>document</small></button>`,
-    )
-    .join("");
-  const n = (x) => x.toLocaleString();
-  const top = rec.find((r) => r.k === "c") || rec[0];
-  let feat = "";
-  if (top) {
-    let img = null,
-      ex = "",
-      kind = "document";
-    if (top.k === "c") {
-      img = cvr(top.c) || (top.c.images || []).find(okFile) || null;
-      kind = top.c.type;
-      ex = (top.c.sections.find((x) => !x.kind && String(x.text || "").trim()) || { text: "" }).text
-        .replace(/\[\[([^\[\]]+)\]\]/g, "$1")
-        .trim()
-        .slice(0, 200);
-    } else
-      ex = String((state.docs.find((d) => d.id === top.id) || {}).html || "")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 200);
-    feat = `<button class="wfeat${img ? "" : " plain"}" ${top.k === "c" ? `data-wc="${top.id}"` : `data-wd="${top.id}"`}${img ? ` style="background-image:url(/images/${worldId}/${img})"` : ""}><small>Pick up where you left off · ${esc(kind)}</small><strong>${esc(top.t)}</strong><em>${esc(ex)}</em></button>`;
-  }
-  return (
-    `<div class="suggest island"><div class="welcome"><h2>${esc($("wname").textContent || "Your world")}</h2>` +
-    `<div class="wstats"><div class="wstat"><b>${n(words)}</b><span>words</span></div><div class="wstat"><b>${n(real.length)}</b><span>${real.length === 1 ? "card" : "cards"}</span></div><div class="wstat"><b>${n(conns)}</b><span>${conns === 1 ? "connection" : "connections"}</span></div></div>` +
-    `<div class="wcols"><div>${feat}</div><div><h3>Recent</h3><div class="wrecent">${rows}</div></div></div>` +
-    `<div class="wquick"><button data-wq="card">${svg("file-text")} New card</button><button data-wq="doc">${svg("file-text")} New document</button><button data-wq="graph">Graph</button><button data-wq="assets">Assets</button></div></div></div>`
-  );
+  const cards = state.cards.filter((c) => !isFolder(c));
+  return cards.length ? overviewHtml(cards) : emptyWorldHtml();
 }

@@ -1,5 +1,5 @@
 import { $ } from "./dom.js";
-import { addSpace } from "./tabs.js";
+import { addSpace, openViewTab } from "./tabs.js";
 import { newDoc, openDoc } from "./documents.js";
 
 export function bindMenus() {
@@ -13,6 +13,7 @@ export function bindMenus() {
     $("plusMenu").hidden = true;
     if (b.dataset.pm === "space") addSpace();
     else if (b.dataset.pm === "doc") newDoc();
+    else if (b.dataset.pm === "view") openViewTab(b.dataset.v);
     else if (b.dataset.pm === "open") openDoc(b.dataset.d);
   });
   document.addEventListener("click", (e) => {

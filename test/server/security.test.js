@@ -2,6 +2,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { startTestServer } = require("./helpers");
 const { resolveInside } = require("../../src/server/security");
 
@@ -70,5 +71,6 @@ test("path traversal attempts never reach other files", async () => {
 test("resolveInside refuses to leave its base folder", () => {
   assert.throws(() => resolveInside("/data/images", "..", "secret"), { status: 403 });
   assert.throws(() => resolveInside("/data/images", "/etc/passwd"), { status: 403 });
-  assert.equal(resolveInside("/data/images", "a", "b.png"), "/data/images/a/b.png");
+  // path.resolve gives the separators of whichever system runs the test.
+  assert.equal(resolveInside("/data/images", "a", "b.png"), path.resolve("/data/images/a/b.png"));
 });

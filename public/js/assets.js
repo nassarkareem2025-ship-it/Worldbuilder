@@ -21,7 +21,10 @@ export async function listAssets() {
   state.cards.forEach((c) => (JSON.stringify(c).match(IMGRE) || []).forEach((f) => used.add(f)));
   return { list: [...used].map((file) => ({ file, size: 0 })), full: false };
 }
-const usersOf = (f) => state.cards.filter((c) => !isFolder(c) && JSON.stringify(c).includes(f));
+const usersOf = (f) => [
+  ...state.cards.filter((c) => !isFolder(c) && JSON.stringify(c).includes(f)),
+  ...state.boards.maps.filter((map) => map.image === f).map((map) => ({ title: map.name + " (map)" })),
+];
 let assetList = [];
 let assetFull = true;
 export async function renderAssets() {

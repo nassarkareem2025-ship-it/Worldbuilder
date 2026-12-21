@@ -8,6 +8,8 @@ import { refsHtml } from "./refs.js";
 import { hl, rendered } from "./links.js";
 import { IMGTYPES, okFile } from "./media.js";
 import { suggestHtml } from "./welcome.js";
+import { drawGraphPreview } from "./graph.js";
+import { dateFieldHtml, relationsHtml } from "./card-extras.js";
 import { folderSelectHtml } from "./folders.js";
 import { worldId } from "./world.js";
 
@@ -68,13 +70,15 @@ function paneHtml(c) {
     )}</select><button class="ic" data-act="close" aria-label="Close card">×</button></header>
   <div class="pbody">
     <div class="top"><div class="topl">
-    <input class="ptags" placeholder="Tags, separated by commas" value="${esc(c.tags.join(", "))}" aria-label="Tags">
+    <input class="paliases" placeholder="Aliases, separated by commas" value="${esc(c.aliases.join(", "))}" aria-label="Aliases">
     ${folderSelectHtml(c)}
+    ${dateFieldHtml(c)}
     ${c.images.length ? `<div class="gallery">${imgs}</div>` : ""}
     <div class="refs"><input class="refin" type="text" placeholder="Paste a link and press Enter" aria-label="Add link"><div class="reflist">${refsHtml(c)}</div></div>
     <div class="bar"><button data-act="mode">${rd ? "Edit" : "Read"}</button></div>
     </div>${coverHtml(c)}</div>
     ${secs}
+    ${relationsHtml(c, rd)}
     ${rd ? "" : `<button class="addsec" data-act="addsec">＋ Add text section</button><button class="addsec" data-act="addmedia">＋ Add media section</button>`}
     <div class="meta"></div>
     <div class="foot"><button class="danger" data-act="delcard">Delete card</button></div>
@@ -93,6 +97,11 @@ export function renderMetas() {
         : "");
   });
 }
+function renderEmptyTab() {
+  ws.innerHTML = suggestHtml();
+  const preview = ws.querySelector(".wgsvg");
+  if (preview) drawGraphPreview(preview, state.cards);
+}
 export function renderWorkspace() {
   const sc = {};
   ws.querySelectorAll(".pane").forEach(
@@ -100,7 +109,7 @@ export function renderWorkspace() {
   );
   S.open = S.open.filter((id) => byId(id) && !isFolder(byId(id)));
   if (!S.open.length) {
-    ws.innerHTML = suggestHtml();
+    renderEmptyTab();
     return;
   }
   ws.innerHTML = S.open.map((id) => paneHtml(byId(id))).join("");

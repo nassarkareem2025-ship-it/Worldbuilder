@@ -6,7 +6,7 @@ import { dbAll, dbDel, dbPut } from "./storage.js";
 import { ws } from "./dom.js";
 import { motion, toast } from "./ui.js";
 import { pruneSpaces, saveSpaces } from "./tabs.js";
-import { dropFile, okFile } from "./media.js";
+import { trashCard } from "./trash.js";
 import { renderMetas, renderWorkspace } from "./pane-view.js";
 import { openCard, renderAll } from "./views.js";
 import { worldId } from "./world.js";
@@ -30,7 +30,7 @@ export async function createCard(title, type = "note", secs = [""]) {
     type,
     title,
     sections: secs.map((t) => ({ id: uid(), title: t, text: "" })),
-    tags: [],
+    aliases: [],
     images: [],
     refs: [],
     links: [],
@@ -99,17 +99,17 @@ export const scheduleSave = (id) => {
     renderMetas();
   }, 350);
 };
+/** Brings the stored connections up to date with the text of every card. */
+export async function refreshLinks() {
+  const changed = recompute(state.cards);
+  if (changed.length) await dbPut(changed);
+}
 export async function removeCard(id) {
-  {
-    const c0 = byId(id);
-    [...c0.images, c0.cover, ...c0.sections.flatMap((x) => (x.items || []).map((t) => t && t.file))]
-      .filter(okFile)
-      .forEach(dropFile);
-  }
+  if (!(await trashCard(byId(id)))) return toast("Not deleted: the trash couldn’t be saved. Restart the server.");
   await dbDel(id);
   await reload();
-  const ch = recompute(state.cards);
-  if (ch.length) await dbPut(ch);
+  await refreshLinks();
+  toast("Moved to the trash (in Settings).");
   motion(() => {
     if (state.focusId === id) state.focusId = S.open.at(-1) ?? null;
     renderAll();

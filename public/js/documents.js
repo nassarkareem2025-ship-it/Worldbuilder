@@ -3,11 +3,13 @@ import { svg } from "./icons.js";
 import { esc, uid } from "./util.js";
 import { $ } from "./dom.js";
 import { toast, twice } from "./ui.js";
-import { renderTabs, saveSpaces } from "./tabs.js";
+import { saveSpaces } from "./tabs.js";
+import { renderTabs } from "./tab-bar.js";
 import { parseUrl } from "./refs.js";
 import { renderList } from "./sidebar.js";
 import { renderAll, setView } from "./views.js";
 import { clean } from "./sanitize.js";
+import { VIEW_TABS } from "./view-list.js";
 import { worldId } from "./world.js";
 
 const DOCAPI = "/api/worlds/" + worldId + "/docs";
@@ -104,7 +106,7 @@ export function closeDoc(id) {
 }
 export function showPlus() {
   const m = $("plusMenu");
-  m.innerHTML = `<button data-pm="space">${svg("app-window")} New tab</button><button data-pm="doc">${svg("file-text")} New document</button><div class="msep"></div><div class="mhd">Documents</div>${state.docs.length ? state.docs.map((d) => `<button data-pm="open" data-d="${d.id}">${esc(d.title)}</button>`).join("") : `<div class="mnone">No documents yet</div>`}`;
+  m.innerHTML = `<button data-pm="space">${svg("app-window")} New tab</button><button data-pm="doc">${svg("file-text")} New document</button>${VIEW_TABS.map((v) => `<button data-pm="view" data-v="${v.id}">${svg(v.id)} ${v.label}</button>`).join("")}<div class="msep"></div><div class="mhd">Documents</div>${state.docs.length ? state.docs.map((d) => `<button data-pm="open" data-d="${d.id}">${esc(d.title)}</button>`).join("") : `<div class="mnone">No documents yet</div>`}`;
   const r = $("wAdd").getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(r.left, innerWidth - 260)) + "px";
   m.style.top = r.bottom + 6 + "px";

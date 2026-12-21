@@ -1,5 +1,6 @@
 import { state } from "./state.js";
-import { color } from "./model.js";
+import { color, okFile } from "./model.js";
+import { worldId } from "./world.js";
 
 const DEFICO = {
   user: '<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/>',
@@ -72,6 +73,12 @@ export const okIcon = (n) => typeof n === "string" && /^[a-z0-9-]{1,60}$/.test(n
 const okColor = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
 DEFICO["app-window"] =
   '<path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M6 8h.01"/><path d="M9 8h.01"/>';
+DEFICO.graph =
+  '<path d="M4 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M9 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M8 6.5l8 1"/><path d="M7 8l3 8"/><path d="M17 10l-5 6.5"/>';
+DEFICO.timeline = '<path d="M4 12h16"/><path d="M7 9v6"/><path d="M12 7v10"/><path d="M17 9v6"/>';
+DEFICO.maps = '<path d="M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3z"/><path d="M9 4v13"/><path d="M15 7v13"/>';
+DEFICO.canvas = '<path d="M4 4h7v5h-7z"/><path d="M13 15h7v5h-7z"/><path d="M8 9v8h5"/>';
+
 const iconPaths = (n) =>
   DEFICO[n] || (state.TAB && Object.hasOwn(state.TAB, n) ? state.TAB[n] : null);
 export const iconName = (c) =>
@@ -79,5 +86,9 @@ export const iconName = (c) =>
 export const iconColor = (c) => (okColor(c.iconColor) ? c.iconColor : color(c.type));
 export const svg = (name, col) =>
   `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:${col || "currentColor"}" aria-hidden="true">${iconPaths(name) || DEFICO.file}</svg>`;
-export const iconFor = (c) => svg(iconName(c), iconColor(c));
+/** The card's cover picture if it has one, otherwise its icon. */
+export const iconFor = (c) =>
+  okFile(c.cover)
+    ? `<img class="ico icov" src="/images/${worldId}/${c.cover}" alt="">`
+    : svg(iconName(c), iconColor(c));
 export const iconType = (t) => svg(TYPE_ICON[t] || "file", color(t));
