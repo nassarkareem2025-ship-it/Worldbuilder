@@ -5,7 +5,7 @@ const Views = (() => {
   const w = () => App.world();
   const find = (id) => w().cards.find((c) => c.id === id);
   const PATHS = {
-    home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", library: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", graph: "M6 6a2 2 0 1 0 .1 0M18 8a2 2 0 1 0 .1 0M10 18a2 2 0 1 0 .1 0M8 7l8 1M7 8l3 8M17 10l-6 7",
+    home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", workspace: "M3 5h8v14H3zM13 5h8v14h-8z", library: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", graph: "M6 6a2 2 0 1 0 .1 0M18 8a2 2 0 1 0 .1 0M10 18a2 2 0 1 0 .1 0M8 7l8 1M7 8l3 8M17 10l-6 7",
     timeline: "M4 12h16M8 9v6M16 9v6", maps: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14", canvas: "M4 4h8v6H4zM14 14h6v6h-6zM8 10v7h6", writing: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
     assets: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4", plus: "M12 5v14M5 12h14", search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M20 20l-4-4", gear: "M4 7h16M4 17h16M9 4v6M15 14v6",
     close: "M6 6l12 12M18 6L6 18", more: "M5 12h.1M12 12h.1M19 12h.1", undo: "M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10", redo: "M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10", folder: "M3 6h6l2 3h10v10H3z",

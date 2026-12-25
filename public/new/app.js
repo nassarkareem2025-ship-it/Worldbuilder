@@ -45,25 +45,43 @@ const App = (() => {
 
   // ---- drawing ----
   const VIEWS = ["graph", "timeline", "maps", "canvas", "assets", "writing", "library"];
+  // The workspace is a tab holding open cards or a document.
+  const isDesk = (t) => !t.view && Boolean(t.cards.length || t.doc);
+  function rememberDesk() {
+    const last = A.db.look.desk;
+    const here = isDesk(tab()) ? A.tab : last?.world === A.worldId ? last.tab : null;
+    A.db.look.desk = { world: A.worldId, tab: here };
+    Store.saveLook(A.db.look);
+  }
+  async function toDesk() {
+    const last = A.db.look.desk;
+    $("box").open && $("box").close();
+    if (A.page !== "world") await DO.enter({ id: last.world });
+    if (A.page !== "world") return;
+    const found = w().tabs.find((t) => t.id === last?.tab && isDesk(t)) || w().tabs.find(isDesk);
+    if (!found) { showView("home"); return toast("No cards are open yet. Open one from the Library."); }
+    A.tab = found.id; A.board = null; render();
+  }
+  const backButton = () => (A.db.worlds.some((x) => x.id === A.db.look.desk?.world) ? `<button class="main" data-act="workspace">Back to workspace</button>` : "");
   function chrome() {
     const inside = A.page === "world";
     const tabs = inside ? w().tabs.map((t) => {
       const name = t.name || (t.view ? t.view[0].toUpperCase() + t.view.slice(1) : find(t.cards[0])?.title || w().docs.find((d) => d.id === t.doc)?.title || "Home");
       return `<span class="tab ${t === tab() ? "on" : ""}"><button data-act="tab" data-id="${t.id}" data-tab="${t.id}" title="Double-click to rename">${esc(name)}</button>${w().tabs.length > 1 ? `<button data-act="closetab" data-id="${t.id}" aria-label="Close tab ${esc(name)}">${Views.icon("close")}</button>` : ""}</span>`;
     }).join("") : "";
-    $("top").innerHTML = `<button class="brand" data-act="${inside ? "worlds" : "front"}">${inside ? "All worlds" : "Worldbuilder"}</button>${inside ? `<div class="tabs">${tabs}<button data-act="newtab" aria-label="New tab">${Views.icon("plus")}</button></div>` : '<span class="gap"></span>'}${inside ? `<button data-act="undo" aria-label="Undo" ${past.length ? "" : "disabled"}>${Views.icon("undo")}</button><button data-act="redo" aria-label="Redo" ${future.length ? "" : "disabled"}>${Views.icon("redo")}</button>` : ""}<button data-act="settings">${Views.icon("gear")}<span>Settings</span></button>`;
+    $("top").innerHTML = `<button class="brand" data-act="${inside ? "worlds" : "front"}">${inside ? "All worlds" : "Worldbuilder"}</button>${inside ? `<div class="tabs">${tabs}<button data-act="newtab" aria-label="New tab">${Views.icon("plus")}</button></div>` : `<span class="gap"></span>${backButton()}`}${inside ? `<button data-act="undo" aria-label="Undo" ${past.length ? "" : "disabled"}>${Views.icon("undo")}</button><button data-act="redo" aria-label="Redo" ${future.length ? "" : "disabled"}>${Views.icon("redo")}</button>` : ""}<button data-act="settings">${Views.icon("gear")}<span>Settings</span></button>`;
     $("dock").hidden = !inside;
     if (!inside) return;
-    const t = tab(), here = t.view || (t.cards.length || t.doc ? "" : "home");
+    const t = tab(), here = t.view || (isDesk(t) ? "workspace" : "home");
     const item = (id, label, act = "view") => `<button data-act="${act}" data-view="${id}" class="${here === id ? "on" : ""}">${Views.icon(id)}<span>${label}</span></button>`;
-    $("dock").innerHTML = `${item("home", "Home")}${item("library", "Library")}<button class="main" data-act="newcard" aria-label="New card or folder">${Views.icon("plus")}<span>New</span></button>${item("graph", "Graph")}${item("timeline", "Timeline")}${item("maps", "Maps")}${item("canvas", "Canvas")}${item("writing", "Writing")}${item("assets", "Assets")}${item("search", "Search", "search")}`;
+    $("dock").innerHTML = `${item("home", "Home")}${item("workspace", "Workspace", "workspace")}${item("library", "Library")}<button class="main" data-act="newcard" aria-label="New card or folder">${Views.icon("plus")}<span>New</span></button>${item("graph", "Graph")}${item("timeline", "Timeline")}${item("maps", "Maps")}${item("canvas", "Canvas")}${item("writing", "Writing")}${item("assets", "Assets")}${item("search", "Search", "search")}`;
   }
   function render() {
     const scroll = [...document.querySelectorAll(".pane .scroll")].map((e) => [e.closest(".pane").dataset.pane, e.scrollTop]);
     const top = $("main").scrollTop;
     if (A.page === "world" && !w()) A.page = "worlds";
     if (A.page === "world" && !w().tabs.length) w().tabs.push({ id: uid(), name: "", cards: [], view: null, doc: null });
-    if (A.page === "world") A.tab = tab().id;
+    if (A.page === "world") { A.tab = tab().id; rememberDesk(); }
     chrome();
     $("main").innerHTML = A.page === "landing" ? Views.landing() : A.page === "worlds" ? Views.worlds() : tab().view ? Views[tab().view]() : Views.workspace(tab());
     $("main").scrollTop = top;
@@ -342,6 +360,7 @@ const App = (() => {
     import: () => chooseFile(".json,application/json", (f) => (f.size > 200e6 ? toast("That file is too large.") : f.text().then(receive))),
     settings, dismiss: () => $("box").close(), search: searchDialog,
     undo: () => travel(past, future), redo: () => travel(future, past),
+    workspace: () => toDesk(),
     view: (d) => { $("box").close(); showView(d.view); },
     tab: (d) => { A.tab = d.id; A.board = null; render(); },
     newtab: () => { const t = { id: uid(), name: "", cards: [], view: null, doc: null }; w().tabs.push(t); A.tab = t.id; save(); render(); },
