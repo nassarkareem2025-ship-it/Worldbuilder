@@ -16,9 +16,17 @@ test("serves the pages and theme script", async () => {
   }
 });
 
-test("landing page introduces the app and links to the world picker", async () => {
+test("the front page is the new design and its files are served", async () => {
   const { text } = await app.request("GET", "/");
-  assert.match(text, /<h1>Worldbuilder<\/h1>/);
+  assert.match(text, /src="\/new\/store\.js"/);
+  for (const file of ["app.js", "convert.js", "style.css"]) {
+    assert.equal((await app.request("GET", `/new/${file}`)).status, 200, file);
+  }
+  assert.equal((await app.request("GET", "/new/index.html")).status, 404);
+});
+
+test("the old pages stay available", async () => {
+  const { text } = await app.request("GET", "/old");
   assert.match(text, /<a class="cta" href="\/worlds\.html">Create your own world<\/a>/);
 });
 
