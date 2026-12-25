@@ -140,11 +140,24 @@ const Views = (() => {
       ${missing.length ? tile("loose", "Mentioned but not written yet", `<div class="chips">${missing.map((n) => `<button class="chip dashed" data-act="make" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>`) : ""}</div>`;
   }
 
+  // The side menu: every card in the world, pressed when it is in this workspace.
+  function shelf(tab) {
+    const q = App.shelfQ.toLowerCase();
+    const row = (c) => {
+      const open = tab.cards.includes(c.id);
+      return `<button class="row" data-act="pull" data-id="${c.id}" aria-pressed="${open}" ${c.title.toLowerCase().includes(q) ? "" : "hidden"}>${art(c, "thumb")}<span>${esc(c.title)}</span><small aria-hidden="true">${open ? "−" : "+"}</small></button>`;
+    };
+    const handle = `<button class="shelftab" data-act="shelf" aria-expanded="${App.shelf}" aria-label="${App.shelf ? "Hide" : "Show"} the card menu">${icon("library")}<span>Cards</span></button>`;
+    if (!App.shelf) return handle;
+    const cards = items(w()).sort((a, b) => a.title.localeCompare(b.title));
+    return `${handle}<aside class="shelf" aria-label="Cards"><input type="search" id="shelfq" placeholder="Find a card" aria-label="Find a card" value="${esc(App.shelfQ)}"><div class="shelflist">${cards.map(row).join("") || "<p>No cards yet.</p>"}</div></aside>`;
+  }
+
   function workspace(tab) {
     const cards = tab.cards.map(find).filter(Boolean);
     const d = w().docs.find((x) => x.id === tab.doc);
-    if (!cards.length && !d) return tab.view === "workspace" ? nothingOpen() : home();
-    return `<div class="desk"><div class="panes n${cards.length + (d ? 1 : 0)}">${cards.map((c) => pane(c, tab)).join("")}${d ? doc(d) : ""}</div></div>`;
+    if (!cards.length && !d) return tab.view === "workspace" ? `<div class="desk">${shelf(tab)}${nothingOpen()}</div>` : home();
+    return `<div class="desk">${shelf(tab)}<div class="panes n${cards.length + (d ? 1 : 0)}">${cards.map((c) => pane(c, tab)).join("")}${d ? doc(d) : ""}</div></div>`;
   }
 
   function library() {

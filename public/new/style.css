@@ -64,8 +64,16 @@ option { background: var(--ground); color: var(--ink); }
 #dock button.main.on { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .7); }
 #dock .half { display: flex; gap: 4px; }
 #dock .half button { flex: 1 0 auto; }
-.desk { display: flex; flex-direction: column; height: 100%; }
-.desk .panes { flex: 1; min-height: 0; height: auto; }
+.desk { display: flex; height: 100%; }
+.shelftab { flex: none; align-self: flex-start; flex-direction: column; gap: 4px; margin: 6px 0 0 8px; padding: 10px 6px; font-size: 12px; }
+.shelf { flex: none; display: flex; flex-direction: column; gap: 8px; width: 230px; margin: 6px 0 90px 8px; padding: 10px; background: var(--tile); border: 1px solid var(--line); border-radius: 18px; min-height: 0; }
+.shelflist { overflow: auto; display: grid; align-content: start; gap: 2px; }
+.shelf .row[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, var(--tile)); }
+.shelf .row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf .row[hidden] { display: none; }
+.desk .wrap.nothing { flex: 1; min-width: 0; overflow: auto; }
+@media (hover: hover) and (pointer: fine) { .shelf { margin-bottom: 32px; } }
+.desk .panes { flex: 1; min-width: 0; min-height: 0; height: auto; }
 .sizer { display: none; }
 #dock { transition: translate .25s; }
 #dock.away:not(:focus-within) { translate: -50% calc(100% + 20px); }
@@ -73,7 +81,7 @@ option { background: var(--ground); color: var(--ink); }
 .panes > .pane.focused { z-index: 15 !important; position: relative; }
 #unfocus { position: fixed; z-index: 16; top: 10px; left: 50%; translate: -50% 0; }
 @media (min-width: 701px) {
-  .desk .panes { display: block; position: relative; overflow: auto; padding: 0; margin: 6px 16px 90px; }
+  .desk .panes { display: block; position: relative; overflow: auto; padding: 0; margin: 6px 16px 90px 10px; }
   @media (hover: hover) and (pointer: fine) { .desk .panes { margin-bottom: 32px; } } /* the bar is out of the way */
   .panes .pane, .panes > .pane.focused { position: absolute; }
   .scenic .panes .pane { background: var(--tile); } /* cards can overlap, so they are not see-through */
@@ -217,7 +225,7 @@ dialog input:not([type="color"]), dialog textarea { width: 100%; margin-bottom: 
   .tile, .tile.web, button.resume, .tile.ring { grid-column: span 12; grid-row: auto; }
   .figure { grid-column: span 6; }
 }
-@media (max-width: 700px) { .panes, .panes.n2, .panes.n3, .panes.n4 { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 78vh; height: auto; } .desk { height: auto; } #top button[data-act="newcard"] span { display: none; } #top { flex-wrap: wrap; justify-content: flex-end; } #top .brand { margin-right: auto; } .tabs { order: 1; flex-basis: 100%; } }
+@media (max-width: 700px) { .panes, .panes.n2, .panes.n3, .panes.n4 { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 78vh; height: auto; } .desk { height: auto; flex-direction: column; } .shelftab { flex-direction: row; } .shelf { width: auto; max-height: 40vh; margin: 6px 16px; } #top button[data-act="newcard"] span { display: none; } #top { flex-wrap: wrap; justify-content: flex-end; } #top .brand { margin-right: auto; } .tabs { order: 1; flex-basis: 100%; } }
 @media (max-width: 640px) { #dock button { min-width: 56px; } #top button[data-act="settings"] span { display: none; } .wrap { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

@@ -2,7 +2,7 @@
 const App = (() => {
   const { KINDS, uid, esc, items, stats } = Core;
   const $ = (id) => document.getElementById(id);
-    const A = { db: { worlds: [], look: {} }, page: "landing", worldId: null, tab: null, editing: new Set(), closed: new Set(), filter: { q: "", type: "" }, board: null, linkFrom: null, fresh: null };
+    const A = { db: { worlds: [], look: {} }, page: "landing", worldId: null, tab: null, editing: new Set(), closed: new Set(), filter: { q: "", type: "" }, board: null, shelf: false, shelfQ: "", focus: null, linkFrom: null, fresh: null };
   const past = [], future = [];
   A.world = () => A.db.worlds.find((x) => x.id === A.worldId);
   const w = A.world;
@@ -84,12 +84,13 @@ const App = (() => {
     const card = panes().find((el) => el.dataset.pane === A.focus);
     if (!card) A.focus = null;
     for (const el of panes()) el.classList.toggle("focused", el === card);
-    for (const el of [$("top"), $("dock"), ...panes()]) el.inert = Boolean(card) && el !== card;
+    for (const el of [$("top"), $("dock"), ...$("main").querySelectorAll(".shelftab, .shelf"), ...panes()]) el.inert = Boolean(card) && el !== card;
     $("veil").hidden = $("unfocus").hidden = !card;
   }
   function render() {
     const scroll = [...document.querySelectorAll(".pane .scroll")].map((e) => [e.closest(".pane").dataset.pane, e.scrollTop]);
     const top = $("main").scrollTop;
+    const shelfAt = $("main").querySelector(".shelflist")?.scrollTop;
     if (A.page === "world" && !w()) A.page = "worlds";
     if (A.page === "world" && !w().tabs.length) w().tabs.push({ id: uid(), name: "", cards: [], view: null, doc: null });
     if (A.page === "world") { A.tab = tab().id; rememberDesk(); }
@@ -97,6 +98,7 @@ const App = (() => {
     $("main").innerHTML = A.page === "landing" ? Views.landing() : A.page === "worlds" ? Views.worlds() : tab().view ? Views[tab().view](tab()) : Views.workspace(tab());
     $("main").scrollTop = top;
     arrange();
+    if (shelfAt && $("main").querySelector(".shelflist")) $("main").querySelector(".shelflist").scrollTop = shelfAt;
     for (const [id, y] of scroll) { const el = document.querySelector(`[data-pane="${id}"] .scroll`); if (el) el.scrollTop = y; }
     applyFocus();
     A.fresh = null;
@@ -412,6 +414,14 @@ const App = (() => {
     cardmenu: (d, el) => menu(el, `${A.focus === d.id ? "" : `<button data-act="focus" data-id="${d.id}">Focus mode</button>`}<button data-act="another">Add another card</button><button data-act="solo" data-id="${d.id}">Show only this card</button><button data-act="split" data-id="${d.id}">Put a document beside it</button><button data-act="layout">Default layout</button><button data-act="trashcard" data-id="${d.id}">Delete card</button>`),
     solo: (d) => { tab().cards = [d.id]; tab().doc = null; save(); render(); },
     split: () => { if (!w().docs.length) return DO.newdoc(); openDoc(tab().doc || w().docs[0].id); },
+    shelf: () => { A.shelf = !A.shelf; render(); },
+    pull: (d) => {
+      const t = tab();
+      if (!t.cards.includes(d.id)) return open(d.id);
+      t.cards = t.cards.filter((x) => x !== d.id); A.editing.delete(d.id);
+      if (!t.cards.length && !t.doc) t.view = "workspace"; // stay here, with the menu still to hand
+      save(); render();
+    },
     focus: (d) => { $("menu").hidden = true; A.focus = d.id; applyFocus(); },
     unfocus: () => { A.focus = null; applyFocus(); },
     layout: () => { delete tab().layout; save(); render(); },
@@ -526,6 +536,7 @@ const App = (() => {
   });
   document.addEventListener("input", (e) => {
     if (e.target.id === "q") hits(e.target.value);
+    if (e.target.id === "shelfq") { A.shelfQ = e.target.value; for (const b of document.querySelectorAll(".shelf .row")) b.hidden = !b.textContent.toLowerCase().includes(A.shelfQ.toLowerCase()); }
     if (e.target.id === "pickq") for (const b of $("picks").querySelectorAll(".row")) b.hidden = !b.textContent.toLowerCase().includes(e.target.value.toLowerCase());
     if (e.target.id === "libq") { A.filter.q = e.target.value; const h = document.createElement("div"); h.innerHTML = Views.library(); $("libbody").replaceWith(h.querySelector("#libbody")); }
   });
