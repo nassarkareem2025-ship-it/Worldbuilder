@@ -108,24 +108,25 @@ const Views = (() => {
       <h3>Reference links</h3>${c.refs.map((u, i) => `<div class="chips"><span class="chip">${esc(u)}</span><button data-act="unref" data-id="${c.id}" data-i="${i}">Remove</button></div>`).join("")}<input ${f("ref")} placeholder="https://example.com" aria-label="Add a link">`;
   }
 
+  const sizer = `<button class="sizer" aria-label="Resize: arrow keys"></button>`;
   function pane(c, tab) {
     const editing = App.editing.has(c.id);
     return `<article class="pane ${App.fresh === c.id ? "fresh" : ""}" data-pane="${c.id}">
-      <header draggable="true" data-drag="pane" data-id="${c.id}">${icon(c.icon || c.type, tone(c))}<small>${c.type}</small><span class="gap"></span>
-        ${tab.cards.length > 1 ? `<button data-act="shift" data-id="${c.id}" aria-label="Move this card along">Move</button>` : ""}<button class="${editing ? "main" : ""}" data-act="edit" data-id="${c.id}">${editing ? "Done" : "Edit"}</button><button data-act="cardmenu" data-id="${c.id}" aria-label="Card options">${icon("more")}</button><button data-act="shut" data-id="${c.id}" aria-label="Close card">${icon("close")}</button></header>
+      <header tabindex="0" aria-label="${esc(c.title)}: arrow keys move, Shift and arrow keys resize">${icon(c.icon || c.type, tone(c))}<small>${c.type}</small><span class="gap"></span>
+        <button class="${editing ? "main" : ""}" data-act="edit" data-id="${c.id}">${editing ? "Done" : "Edit"}</button><button data-act="cardmenu" data-id="${c.id}" aria-label="Card options">${icon("more")}</button><button data-act="shut" data-id="${c.id}" aria-label="Close card">${icon("close")}</button></header>
       <div class="scroll">${c.cover ? `<img class="cover" src="${src(c.cover)}" alt="">` : ""}${editing ? `<input class="title" data-f="title" data-id="${c.id}" value="${esc(c.title)}" aria-label="Title">` : `<h1 class="title">${esc(c.title)}</h1>`}
       ${!editing && c.aliases.length ? `<p class="meta">Also called ${esc(c.aliases.join(", "))}</p>` : ""}${!editing && c.date ? `<p class="meta">Dated ${esc(c.date)}</p>` : ""}
-      ${editing ? cardForm(c) : cardBody(c)}</div></article>`;
+      ${editing ? cardForm(c) : cardBody(c)}</div>${sizer}</article>`;
   }
 
   const TOOLS = [["formatBlock:p", "Text"], ["formatBlock:h1", "H1"], ["formatBlock:h2", "H2"], ["formatBlock:h3", "H3"], ["formatBlock:blockquote", "Quote"], ["insertUnorderedList", "• List"], ["insertOrderedList", "1. List"], ["bold", "Bold"], ["italic", "Italic"], ["underline", "Underline"], ["strikeThrough", "Strike"], ["createLink", "Link"], ["removeFormat", "Clear"], ["undo", "Undo"], ["redo", "Redo"]];
   function doc(d) {
     const found = mentions(d.html.replace(/<[^>]+>/g, " "), items(w())).filter((m) => m.card);
     const linked = [...new Map(found.map((m) => [m.card.id, m.card])).values()];
-    return `<article class="pane doc"><header><input class="title" data-f="dtitle" data-id="${d.id}" value="${esc(d.title)}" aria-label="Document title"><button data-act="export" data-id="${d.id}">Export</button><button data-act="deldoc" data-id="${d.id}">Delete</button></header>
+    return `<article class="pane doc" data-pane="doc"><header tabindex="0" aria-label="Document: arrow keys move, Shift and arrow keys resize"><span class="handle" aria-hidden="true">⠿</span><input class="title" data-f="dtitle" data-id="${d.id}" value="${esc(d.title)}" aria-label="Document title"><button data-act="export" data-id="${d.id}">Export</button><button data-act="deldoc" data-id="${d.id}">Delete</button></header>
       <div class="toolbar">${TOOLS.map(([cmd, label]) => `<button data-act="format" data-cmd="${cmd}">${label}</button>`).join("")}</div>
       <div class="scroll"><div class="paper" contenteditable="true" data-doc="${d.id}" role="textbox" aria-multiline="true" aria-label="Document text">${App.clean(d.html) || "<p><br></p>"}</div>
-      ${linked.length ? `<h3>Cards in this document</h3><div class="chips">${linked.map((c) => `<button class="chip" data-act="open" data-id="${c.id}">${esc(c.title)}</button>`).join("")}</div>` : ""}</div></article>`;
+      ${linked.length ? `<h3>Cards in this document</h3><div class="chips">${linked.map((c) => `<button class="chip" data-act="open" data-id="${c.id}">${esc(c.title)}</button>`).join("")}</div>` : ""}</div>${sizer}</article>`;
   }
 
   const newButton = () => `<button class="main" data-act="newcard">${icon("plus")}New card or folder</button>`;
@@ -143,7 +144,7 @@ const Views = (() => {
     const cards = tab.cards.map(find).filter(Boolean);
     const d = w().docs.find((x) => x.id === tab.doc);
     if (!cards.length && !d) return tab.view === "workspace" ? nothingOpen() : home();
-    return `<div class="desk"><div class="deskbar">${newButton()}</div><div class="panes n${cards.length + (d ? 1 : 0)}">${cards.map((c) => pane(c, tab)).join("")}${d ? doc(d) : ""}</div></div>`;
+    return `<div class="desk"><div class="panes n${cards.length + (d ? 1 : 0)}">${cards.map((c) => pane(c, tab)).join("")}${d ? doc(d) : ""}</div></div>`;
   }
 
   function library() {

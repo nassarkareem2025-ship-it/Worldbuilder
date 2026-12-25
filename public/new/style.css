@@ -65,8 +65,15 @@ option { background: var(--ground); color: var(--ink); }
 #dock .half { display: flex; gap: 4px; }
 #dock .half button { flex: 1 0 auto; }
 .desk { display: flex; flex-direction: column; height: 100%; }
-.deskbar { display: flex; justify-content: center; padding: 2px 16px 0; }
 .desk .panes { flex: 1; min-height: 0; height: auto; }
+.sizer { display: none; }
+@media (min-width: 701px) {
+  .desk .panes { display: block; position: relative; overflow: auto; padding: 0; margin: 6px 16px 90px; }
+  .panes .pane { position: absolute; }
+  .scenic .panes .pane { background: var(--tile); } /* cards can overlap, so they are not see-through */
+  .pane > header { cursor: move; user-select: none; touch-action: none; }
+  .pane .sizer { display: block; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; min-height: 0; padding: 0; border: 0; border-radius: 0 0 20px 0; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 52%, var(--mute) 52% 58%, transparent 58% 68%, var(--mute) 68% 74%, transparent 74%); }
+}
 .wrap.nothing { max-width: 760px; display: flex; flex-direction: column; gap: 14px; }
 
 /* home: bento */
@@ -203,9 +210,8 @@ dialog input:not([type="color"]), dialog textarea { width: 100%; margin-bottom: 
 @media (max-width: 1000px) {
   .tile, .tile.web, button.resume, .tile.ring { grid-column: span 12; grid-row: auto; }
   .figure { grid-column: span 6; }
-  .panes, .panes.n2, .panes.n3, .panes.n4 { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 78vh; height: auto; }
-  .desk { height: auto; }
 }
+@media (max-width: 700px) { .panes, .panes.n2, .panes.n3, .panes.n4 { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 78vh; height: auto; } .desk { height: auto; } #top button[data-act="newcard"] span { display: none; } #top { flex-wrap: wrap; justify-content: flex-end; } #top .brand { margin-right: auto; } .tabs { order: 1; flex-basis: 100%; } }
 @media (max-width: 640px) { #dock button { min-width: 56px; } #top button[data-act="settings"] span { display: none; } .wrap { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

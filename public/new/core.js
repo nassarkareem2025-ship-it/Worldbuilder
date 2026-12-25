@@ -60,10 +60,15 @@ const Core = (() => {
       docs: list(w.docs).map((d) => ({ id: safeId(d.id), title: str(d.title, 120) || "Untitled document", html: str(d.html, 20000000), updatedAt: str(d.updatedAt, 40) })),
       maps: list(w.maps || b.maps).map((m) => ({ id: safeId(m.id), name: str(m.name, 100), image: pic(m.image), pins: list(m.pins).map(spot) })).filter((m) => m.image),
       canvases: list(w.canvases || b.canvases).map((c) => ({ id: safeId(c.id), name: str(c.name, 100) || "Canvas", nodes: list(c.nodes).map(spot), edges: list(c.edges).map((e) => ({ a: str(e.a || e.from, 60), b: str(e.b || e.to, 60) })) })),
-      tabs: list(w.tabs).map((t) => ({ id: safeId(t.id), name: str(t.name, 40), cards: list(t.cards).filter((x) => typeof x === "string").slice(0, 4), view: typeof t.view === "string" ? t.view : null, doc: typeof t.doc === "string" ? t.doc : null })),
+      tabs: list(w.tabs).map((t) => ({ id: safeId(t.id), name: str(t.name, 40), cards: list(t.cards).filter((x) => typeof x === "string").slice(0, 4), view: typeof t.view === "string" ? t.view : null, doc: typeof t.doc === "string" ? t.doc : null, ...(t.layout && { layout: boxes(t.layout) }) })),
       trash: list(w.trash).map(card), assets: list(w.assets).map(pic).filter(Boolean),
     };
   }
+
+  /** Where each open card sits; anything that is not five numbers is dropped. */
+  const boxes = (layout) => Object.fromEntries(Object.entries(layout)
+    .filter(([, b]) => ["x", "y", "w", "h", "z"].every((k) => Number.isFinite(b?.[k])))
+    .map(([key, { x, y, w, h, z }]) => [key, { x, y, w, h, z }]));
 
   const items = (w) => w.cards.filter((c) => c.type !== "folder");
   const textOf = (c) => c.sections.filter((s) => !s.kind).map((s) => s.text).join("\n");

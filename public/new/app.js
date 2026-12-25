@@ -69,7 +69,7 @@ const App = (() => {
       const name = t.name || (t.view ? t.view[0].toUpperCase() + t.view.slice(1) : find(t.cards[0])?.title || w().docs.find((d) => d.id === t.doc)?.title || "Home");
       return `<span class="tab ${t === tab() ? "on" : ""}"><button data-act="tab" data-id="${t.id}" data-tab="${t.id}" title="Double-click to rename">${esc(name)}</button>${w().tabs.length > 1 ? `<button data-act="closetab" data-id="${t.id}" aria-label="Close tab ${esc(name)}">${Views.icon("close")}</button>` : ""}</span>`;
     }).join("") : "";
-    $("top").innerHTML = `<button class="brand" data-act="${inside ? "worlds" : "front"}">${inside ? "All worlds" : "Worldbuilder"}</button>${inside ? `<div class="tabs">${tabs}<button data-act="newtab" aria-label="New tab">${Views.icon("plus")}</button></div>` : `<span class="gap"></span>${backButton()}`}${inside ? `<button data-act="undo" aria-label="Undo" ${past.length ? "" : "disabled"}>${Views.icon("undo")}</button><button data-act="redo" aria-label="Redo" ${future.length ? "" : "disabled"}>${Views.icon("redo")}</button>` : ""}<button data-act="settings">${Views.icon("gear")}<span>Settings</span></button>`;
+    $("top").innerHTML = `<button class="brand" data-act="${inside ? "worlds" : "front"}">${inside ? "All worlds" : "Worldbuilder"}</button>${inside ? `<div class="tabs">${tabs}<button data-act="newtab" aria-label="New tab">${Views.icon("plus")}</button></div>` : `<span class="gap"></span>${backButton()}`}${inside ? `<button class="main" data-act="newcard" aria-label="New card or folder">${Views.icon("plus")}<span>New</span></button><button data-act="undo" aria-label="Undo" ${past.length ? "" : "disabled"}>${Views.icon("undo")}</button><button data-act="redo" aria-label="Redo" ${future.length ? "" : "disabled"}>${Views.icon("redo")}</button>` : ""}<button data-act="settings">${Views.icon("gear")}<span>Settings</span></button>`;
     $("dock").hidden = !inside;
     if (!inside) return;
     const t = tab(), here = t.view || (isDesk(t) ? "workspace" : "home");
@@ -88,6 +88,7 @@ const App = (() => {
     chrome();
     $("main").innerHTML = A.page === "landing" ? Views.landing() : A.page === "worlds" ? Views.worlds() : tab().view ? Views[tab().view](tab()) : Views.workspace(tab());
     $("main").scrollTop = top;
+    arrange();
     for (const [id, y] of scroll) { const el = document.querySelector(`[data-pane="${id}"] .scroll`); if (el) el.scrollTop = y; }
     A.fresh = null;
     $("peek").hidden = true;
@@ -97,6 +98,27 @@ const App = (() => {
     Intro.mount($("main"), screen);
     if ($("graph")) runGraph();
     if ($("wires")) wires();
+  }
+  // Narrow screens stack the cards instead.
+  const free = matchMedia("(min-width: 701px)");
+  const panes = () => [...$("main").querySelectorAll(".panes > .pane")];
+  const boxOf = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, z: Number(el.style.zIndex) || 1 });
+  const put = (el, b) => Object.assign(el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, zIndex: b.z });
+  const areaOf = (el) => ({ w: el.clientWidth, h: el.clientHeight });
+  function arrange() {
+    const list = panes();
+    if (!list.length || !free.matches) return list.forEach((el) => el.removeAttribute("style"));
+    const boxes = Desk.place(list.map((el) => el.dataset.pane), tab().layout, areaOf(list[0].parentElement));
+    list.forEach((el, i) => put(el, boxes[i]));
+  }
+  function keepLayout() {
+    tab().layout = { ...tab().layout, ...Object.fromEntries(panes().map((el) => [el.dataset.pane, boxOf(el)])) };
+    save();
+  }
+  /** Moves or resizes a card by (dx, dy) from where it started. */
+  function shape(el, from, { resize, dx, dy }) {
+    const box = resize ? { ...from, w: Math.min(from.w + dx, el.parentElement.clientWidth - from.x), h: from.h + dy } : { ...from, x: from.x + dx, y: from.y + dy };
+    put(el, Desk.fit(box, areaOf(el.parentElement)));
   }
   function applyLook() {
     const l = A.db.look, root = document.documentElement, dark = l.mode === "dark" || (l.mode !== "light" && !matchMedia("(prefers-color-scheme: light)").matches);
@@ -116,6 +138,7 @@ const App = (() => {
       let t = tab();
       if (t.view === "workspace") t.view = null;
       if (t.view) { t = w().tabs.find((x) => !x.view && x.cards.includes(id)) || w().tabs.find((x) => !x.view); if (!t) { t = { id: uid(), name: "", cards: [], view: null, doc: null }; w().tabs.push(t); } A.tab = t.id; }
+      if (t.layout?.[id]) t.layout[id].z = Desk.top(t.layout);
       if (!t.cards.includes(id)) { if (t.cards.length === 4) t.cards.shift(); t.cards.push(id); A.fresh = id; }
     }, false);
     past.pop(); // opening a card is not an edit
@@ -375,12 +398,11 @@ const App = (() => {
     newcard: () => newDialog(),
     create: (d) => create(d.type, $("newname")?.value),
     shut: (d) => { const el = document.querySelector(`[data-pane="${d.id}"]`); el.classList.add("leaving"); setTimeout(() => { tab().cards = tab().cards.filter((x) => x !== d.id); A.editing.delete(d.id); save(); render(); }, 180); },
-    shift: (d) => { const c = tab().cards, i = c.indexOf(d.id); c.splice(i, 1); c.splice((i + 1) % (c.length + 1), 0, d.id); save(); render(); },
     edit: (d) => { A.editing.has(d.id) ? A.editing.delete(d.id) : A.editing.add(d.id); render(); },
     cardmenu: (d, el) => menu(el, `<button data-act="another">Add another card</button><button data-act="solo" data-id="${d.id}">Show only this card</button><button data-act="split" data-id="${d.id}">Put a document beside it</button><button data-act="layout">Default layout</button><button data-act="trashcard" data-id="${d.id}">Delete card</button>`),
     solo: (d) => { tab().cards = [d.id]; tab().doc = null; save(); render(); },
     split: () => { if (!w().docs.length) return DO.newdoc(); openDoc(tab().doc || w().docs[0].id); },
-    layout: () => { tab().cards.sort((a, b) => w().cards.findIndex((c) => c.id === a) - w().cards.findIndex((c) => c.id === b)); save(); render(); },
+    layout: () => { delete tab().layout; save(); render(); },
     trashcard: (d) => change(() => { const c = card(d); w().trash.push(c); w().cards = w().cards.filter((x) => x !== c); for (const t of w().tabs) t.cards = t.cards.filter((x) => x !== c.id); toast(`${c.title} moved to the trash`); }),
     trash: trashDialog,
     untrash: (d) => { change(() => { const c = w().trash.find((x) => x.id === d.id); w().trash = w().trash.filter((x) => x !== c); w().cards.push(c); }); trashDialog(); },
@@ -527,7 +549,7 @@ const App = (() => {
     peek.style.left = `${Math.min(r.left, innerWidth - peek.offsetWidth - 8)}px`;
     peek.style.top = `${r.bottom + peek.offsetHeight + 12 > innerHeight ? r.top - peek.offsetHeight - 8 : r.bottom + 8}px`;
   });
-  // Drag cards into folders and into your own order; drag panes to swap them.
+  // Drag cards into folders and into your own order.
   let dragging = null;
   document.addEventListener("dragstart", (e) => {
     const el = e.target.closest?.("[data-drag]");
@@ -541,11 +563,6 @@ const App = (() => {
     e.preventDefault();
     const { kind, id } = dragging;
     dragging = null;
-    if (kind === "pane") {
-      const to = e.target.closest("[data-pane]")?.dataset.pane, c = tab().cards;
-      if (to && to !== id) { swap(c, c.indexOf(id), c.indexOf(to)); save(); render(); }
-      return;
-    }
     const folder = e.target.closest("[data-folder]"), over = e.target.closest("[data-drag='card']")?.dataset.id;
     if (!folder && !over) return;
     change(() => {
@@ -554,6 +571,31 @@ const App = (() => {
       if (over && over !== id) { w().cards.splice(w().cards.indexOf(c), 1); w().cards.splice(w().cards.indexOf(find(over)), 0, c); w().cards.filter((x) => x.folder === c.folder).forEach((x, i) => (x.position = i)); }
     });
   });
+  // Open cards are moved by their top bar and resized by the corner, or with the arrow keys.
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest(".panes > .pane");
+    if (!el || !free.matches || e.button) return;
+    const resize = Boolean(e.target.closest(".sizer"));
+    const held = resize || (e.target.closest(".pane > header") && !e.target.closest("button, input, select, a"));
+    // whatever is picked up or clicked comes to the front
+    if (held || tab().layout) el.style.zIndex = 1 + Math.max(...panes().map((p) => boxOf(p).z));
+    if (!held) return tab().layout && keepLayout();
+    e.preventDefault();
+    const from = boxOf(el), x = e.clientX, y = e.clientY;
+    let moved = false;
+    follow((ev) => { moved = true; shape(el, from, { resize, dx: ev.clientX - x, dy: ev.clientY - y }); }, () => moved && keepLayout());
+  });
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const NUDGE = 24;
+  document.addEventListener("keydown", (e) => {
+    const arrow = ARROWS[e.key];
+    if (!arrow || !free.matches || !e.target.matches(".pane > header, .sizer")) return;
+    e.preventDefault();
+    const el = e.target.closest(".pane");
+    shape(el, boxOf(el), { resize: e.shiftKey || e.target.matches(".sizer"), dx: arrow[0] * NUDGE, dy: arrow[1] * NUDGE });
+    keepLayout();
+  });
+  addEventListener("resize", () => w() && A.page === "world" && arrange());
   // Canvas boxes are moved with the pointer.
   document.addEventListener("pointerdown", (e) => {
     const grip = e.target.closest("[data-drag='node']");
