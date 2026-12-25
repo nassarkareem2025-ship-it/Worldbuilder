@@ -109,7 +109,7 @@ const CHANGE_HANDLERS = [
   [
     ".ptitle",
     async (el, id) => {
-      if (!(await save(id, { title: el.value }))) el.value = byId(id).title;
+      if (!(await save(id, { title: el.value.replace(/\s+/g, " ") }))) el.value = byId(id).title;
       refreshListAndPanes();
     },
   ],
@@ -183,6 +183,11 @@ function submitRef(paneId, value) {
 }
 
 function onKeyDown(e) {
+  // The title wraps visually but stays one line of text, so Enter just commits it.
+  if (e.key === "Enter" && matches(e.target, ".ptitle")) {
+    e.preventDefault();
+    e.target.blur();
+  }
   if (e.key === "Tab" && matches(e.target, ".tx")) acceptSuggestion(e);
   if (e.key === "Enter" && matches(e.target, ".refin")) {
     e.preventDefault();

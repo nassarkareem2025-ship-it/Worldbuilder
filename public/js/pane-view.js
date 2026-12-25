@@ -1,6 +1,6 @@
 import { S, byId, state, zmap } from "./state.js";
 import { TYPES, isFolder } from "./model.js";
-import { iconFor } from "./icons.js";
+import { iconColor, iconFor, iconName, svg } from "./icons.js";
 import { esc } from "./util.js";
 import { ws } from "./dom.js";
 import { relayout } from "./layout.js";
@@ -16,9 +16,9 @@ import { worldId } from "./world.js";
 const coverHtml = (c) =>
   okFile(c.cover)
     ? `<div class="cover"><img src="/images/${worldId}/${c.cover}" data-lb="1" alt="Cover"><div class="cvact"><label class="cvbtn">Change<input type="file" class="cvin" accept="${IMGTYPES}" hidden></label><button class="cvbtn" data-act="delcover">Remove</button></div></div>`
-    : `<label class="cover empty" title="Add a cover picture">＋ Cover<input type="file" class="cvin" accept="${IMGTYPES}" hidden></label>`;
+    : `<label class="cover empty" title="Add a cover picture">${svg(iconName(c), iconColor(c))}<span>Add cover</span><input type="file" class="cvin" accept="${IMGTYPES}" hidden></label>`;
 const sectionHeadHtml = (section, index, count) =>
-  `<div class="sh"><input class="st" placeholder="Section title (optional)" value="${esc(section.title)}" aria-label="Section title"><button class="ic" data-act="up" aria-label="Move section up"${index ? "" : " disabled"}>↑</button><button class="ic" data-act="down" aria-label="Move section down"${index < count - 1 ? "" : " disabled"}>↓</button><button class="ic" data-act="delsec" aria-label="Remove section">×</button></div>`;
+  `<div class="sh"><input class="st" placeholder="Section title (optional)" value="${esc(section.title)}" aria-label="Section title"><button class="ic" data-act="up" aria-label="Move section up"${index ? "" : " disabled"}>${svg("arrow-up")}</button><button class="ic" data-act="down" aria-label="Move section down"${index < count - 1 ? "" : " disabled"}>${svg("arrow-down")}</button><button class="ic" data-act="delsec" aria-label="Remove section">${svg("x")}</button></div>`;
 
 const titleHtml = (section) => (section.title ? `<h4>${esc(section.title)}</h4>` : "");
 
@@ -28,7 +28,7 @@ function mediaItemHtml(item, index, reading) {
   if (!item || !okFile(item.file)) return "";
   if (reading)
     return `<figure class="mitem"><div class="mimg">${pictureHtml(item.file)}</div>${item.caption ? `<figcaption>${esc(item.caption)}</figcaption>` : ""}</figure>`;
-  return `<figure class="mitem"><div class="mimg">${pictureHtml(item.file)}<div class="macts"><label class="mbtn" title="Add a picture after this one">＋<input type="file" class="mediain" data-at="${index + 1}" accept="${IMGTYPES}" multiple hidden></label><button class="mbtn" data-act="delitem" data-k="${index}" aria-label="Remove picture" title="Remove picture">🗑</button></div></div><input class="mcap" data-k="${index}" placeholder="Add a caption..." value="${esc(item.caption || "")}" aria-label="Caption"></figure>`;
+  return `<figure class="mitem"><div class="mimg">${pictureHtml(item.file)}<div class="macts"><label class="mbtn" title="Add a picture after this one">${svg("plus")}<input type="file" class="mediain" data-at="${index + 1}" accept="${IMGTYPES}" multiple hidden></label><button class="mbtn" data-act="delitem" data-k="${index}" aria-label="Remove picture" title="Remove picture">${svg("trash")}</button></div></div><input class="mcap" data-k="${index}" placeholder="Add a caption..." value="${esc(item.caption || "")}" aria-label="Caption"></figure>`;
 }
 
 function mediaSectionHtml(section, index, { card, reading }) {
@@ -38,7 +38,7 @@ function mediaSectionHtml(section, index, { card, reading }) {
   const add =
     reading || items
       ? ""
-      : `<label class="add">＋ Add picture<input type="file" class="mediain" accept="${IMGTYPES}" multiple hidden></label>`;
+      : `<label class="add">${svg("plus")} Add picture<input type="file" class="mediain" accept="${IMGTYPES}" multiple hidden></label>`;
   return `<section class="sec msec" data-i="${index}">${head}<div class="mgrid">${items}${add}</div></section>`;
 }
 
@@ -63,29 +63,29 @@ const typeOptionsHtml = (card) =>
     .join("");
 
 const headerHtml = (card) =>
-  `<header><button class="icb" data-act="icon" title="Change icon" aria-label="Change icon">${iconFor(card)}</button><input class="ptitle" value="${esc(card.title)}" aria-label="Title"><select class="ptype" aria-label="Type">${typeOptionsHtml(card)}</select><button class="ic" data-act="close" aria-label="Close card">×</button></header>`;
+  `<header><button class="icb" data-act="icon" title="Change icon" aria-label="Change icon">${iconFor(card)}</button><textarea class="ptitle" rows="1" aria-label="Title">${esc(card.title)}</textarea><select class="ptype" aria-label="Type">${typeOptionsHtml(card)}</select><button class="ic" data-act="close" aria-label="Close card">${svg("x")}</button></header>`;
 
 function galleryHtml(card) {
   if (!card.images.length) return "";
   const figures = card.images
-    .map((f) => `<figure>${pictureHtml(f)}<button class="x" data-act="delimg" data-f="${f}" aria-label="Remove image">×</button></figure>`)
+    .map((f) => `<figure>${pictureHtml(f)}<button class="x" data-act="delimg" data-f="${f}" aria-label="Remove image">${svg("x")}</button></figure>`)
     .join("");
   return `<div class="gallery">${figures}</div>`;
 }
 
 const topHtml = (c, reading) => `<div class="top"><div class="topl">
-    <input class="paliases" placeholder="Aliases, separated by commas" value="${esc(c.aliases.join(", "))}" aria-label="Aliases">
+    <label class="pfl"><span>Aliases</span><input class="paliases" placeholder="Other names" value="${esc(c.aliases.join(", "))}" aria-label="Aliases"></label>
     ${folderSelectHtml(c)}
     ${dateFieldHtml(c)}
     ${galleryHtml(c)}
-    <div class="refs"><input class="refin" type="text" placeholder="Paste a link and press Enter" aria-label="Add link"><div class="reflist">${refsHtml(c)}</div></div>
-    <div class="bar"><button data-act="mode">${reading ? "Edit" : "Read"}</button></div>
+    <div class="refs"><label class="pfl"><span>Link</span><input class="refin" type="text" placeholder="Paste + Enter" aria-label="Add link"></label><div class="reflist">${refsHtml(c)}</div></div>
+    <div class="bar"><button class="pri" data-act="mode">${reading ? "Edit" : "Read"}</button></div>
     </div>${coverHtml(c)}</div>`;
 
 const addSectionsHtml = (reading) =>
   reading
     ? ""
-    : `<button class="addsec" data-act="addsec">＋ Add text section</button><button class="addsec" data-act="addmedia">＋ Add media section</button>`;
+    : `<button class="addsec" data-act="addsec">${svg("plus")} Add text section</button><button class="addsec" data-act="addmedia">${svg("plus")} Add media section</button>`;
 
 // A card with something written opens for reading; an empty one opens ready to write.
 function isReading(card) {
@@ -127,6 +127,7 @@ function renderEmptyTab() {
 }
 export function renderWorkspace() {
   const sc = {};
+  const shown = new Set([...ws.querySelectorAll(".pane")].map((p) => p.dataset.pane));
   ws.querySelectorAll(".pane").forEach(
     (p) => (sc[p.dataset.pane] = p.querySelector(".pbody").scrollTop),
   );
@@ -140,6 +141,7 @@ export function renderWorkspace() {
   ws.querySelectorAll(".pane").forEach((p) => {
     const id = p.dataset.pane;
     p.style.setProperty("--z", zmap[id] || 1);
+    p.classList.toggle("fresh", !shown.has(id));
     const n = sc[id];
     if (n) p.querySelector(".pbody").scrollTop = n;
   });

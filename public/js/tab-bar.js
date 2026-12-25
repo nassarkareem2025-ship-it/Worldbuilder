@@ -20,20 +20,20 @@ function spaceTabHtml(tab) {
   const on = tab.id === state.spaces.active && showsCards() ? "on" : "";
   const close =
     state.spaces.list.length > 1
-      ? `<button class="wx" data-wact="del" aria-label="Delete tab ${esc(tab.name)}">×</button>`
+      ? `<button class="wx" data-wact="del" aria-label="Delete tab ${esc(tab.name)}">${svg("x")}</button>`
       : "";
   return `<span class="wtab ${on}" data-ws="${tab.id}"><button class="wl" data-wact="pick" title="Double-click to rename">${svg("app-window")}${esc(tab.name)}</button>${close}</span>`;
 }
 
 function docTabHtml(doc) {
   const on = state.curDoc && state.curDoc.id === doc.id && showsDoc() ? "on" : "";
-  return `<span class="wtab ${on}" data-doc="${doc.id}"><button class="wl" data-wact="pickdoc">${svg("file-text")}${esc(doc.title)}</button><button class="wx" data-wact="closedoc" aria-label="Close document ${esc(doc.title)}">×</button></span>`;
+  return `<span class="wtab ${on}" data-doc="${doc.id}"><button class="wl" data-wact="pickdoc">${svg("file-text")}${esc(doc.title)}</button><button class="wx" data-wact="closedoc" aria-label="Close document ${esc(doc.title)}">${svg("x")}</button></span>`;
 }
 
 function viewTabHtml(id) {
   const { label } = viewInfo(id);
   const on = state.view === id ? "on" : "";
-  return `<span class="wtab ${on}" data-view="${id}"><button class="wl" data-wact="pickview">${svg(id)}${label}</button><button class="wx" data-wact="closeview" aria-label="Close ${label} tab">×</button></span>`;
+  return `<span class="wtab ${on}" data-view="${id}"><button class="wl" data-wact="pickview">${svg(id)}${label}</button><button class="wx" data-wact="closeview" aria-label="Close ${label} tab">${svg("x")}</button></span>`;
 }
 
 const openDocs = () =>

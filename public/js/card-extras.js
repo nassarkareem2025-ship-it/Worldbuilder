@@ -2,6 +2,7 @@
 import { byId, state } from "./state.js";
 import { ws } from "./dom.js";
 import { esc } from "./util.js";
+import { svg } from "./icons.js";
 import { toast } from "./ui.js";
 import { formatDate, parseDate } from "./card-fields.js";
 import { pick } from "./palette.js";
@@ -11,7 +12,7 @@ import { renderWorkspace } from "./pane-view.js";
 /** A date box, on event cards and any card that already has a date. */
 export const dateFieldHtml = (card) =>
   card.type === "event" || card.date
-    ? `<input class="pdate" placeholder="Date: year-month-day" value="${esc(formatDate(card.date))}" aria-label="Date">`
+    ? `<label class="pfl"><span>Date</span><input class="pdate" placeholder="year-month-day" value="${esc(formatDate(card.date))}" aria-label="Date"></label>`
     : "";
 
 const chip = (card) => `<a data-id="${card.id}">${esc(card.title)}</a>`;
@@ -21,7 +22,7 @@ function outgoingHtml(card, reading) {
     .map((relation, index) => {
       const other = byId(relation.to);
       if (!other) return "";
-      const remove = reading ? "" : `<button class="ic" data-rel-del="${index}" aria-label="Remove relationship">×</button>`;
+      const remove = reading ? "" : `<button class="ic" data-rel-del="${index}" aria-label="Remove relationship">${svg("x")}</button>`;
       return `<li><em>${esc(relation.label || "related to")}</em> ${chip(other)}${remove}</li>`;
     })
     .join("");

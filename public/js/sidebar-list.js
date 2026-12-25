@@ -9,7 +9,7 @@ import { folderOf, isOpen } from "./folders.js";
 
 const expander = (id, has, open) =>
   has
-    ? `<button class="fold" data-fold="${id}" aria-label="${open ? "Collapse" : "Expand"}">${open ? "▾" : "▸"}</button>`
+    ? `<button class="fold" data-fold="${id}" aria-label="${open ? "Collapse" : "Expand"}">${svg(open ? "chevron-down" : "chevron-right")}</button>`
     : `<span class="fold"></span>`;
 
 function cardRow(card, { depth = 0, children = 0, open = false } = {}) {

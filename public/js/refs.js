@@ -53,7 +53,7 @@ export const refsHtml = (c) =>
   c.refs
     .map((r) =>
       isImg(r.url)
-        ? `<figure class="rimg"><img src="${esc(r.url)}" data-lb="1" alt="" loading="lazy" referrerpolicy="no-referrer"><button class="x" data-act="delref" data-r="${r.id}" aria-label="Remove link">×</button></figure>`
-        : `<span class="chip"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(refLabel(r.url))}</a><button class="ic" data-act="delref" data-r="${r.id}" aria-label="Remove link">×</button></span>`,
+        ? `<figure class="rimg"><img src="${esc(r.url)}" data-lb="1" alt="" loading="lazy" referrerpolicy="no-referrer"><button class="x" data-act="delref" data-r="${r.id}" aria-label="Remove link">${svg("x")}</button></figure>`
+        : `<span class="chip"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(refLabel(r.url))}</a><button class="ic" data-act="delref" data-r="${r.id}" aria-label="Remove link">${svg("x")}</button></span>`,
     )
     .join("");

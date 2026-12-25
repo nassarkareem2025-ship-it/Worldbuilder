@@ -3,9 +3,11 @@
   --bg2: #cddbd7;
   --panel: #fbfdfc;
   --text: #1a2826;
-  --mute: #5d726c;
+  --mute: #48605a;
   --line: #d5e0dc;
   --accent: #2f7d6d;
+  --radius: 8px;
+  --radius-panel: 14px;
   --onacc: #fff;
   --soft: #e8f2ef;
   --danger: #b3372f;
@@ -63,10 +65,7 @@ body {
   background: linear-gradient(160deg, var(--bg), var(--bg2)) fixed;
   color: var(--text);
   font:
-    15px/1.5 system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+    15px/1.5 var(--fu);
 }
 h1,
 h2,
@@ -82,12 +81,12 @@ textarea {
   color: inherit;
   background: var(--soft);
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 7px 12px;
 }
 button {
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: var(--radius);
   transition: border-color 0.15s;
 }
 button:hover {
@@ -112,7 +111,7 @@ button:disabled {
 }
 .island {
   background: var(--panel);
-  border-radius: 22px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow);
 }
 .sp {
@@ -157,9 +156,7 @@ body {
 #wname {
   flex: 1 0 100%;
   font:
-    600 22px "Newsreader",
-    Georgia,
-    serif;
+    600 22px var(--fh);
   margin: 2px 0 6px;
 }
 #q {
@@ -183,7 +180,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 #list li:hover,
@@ -239,7 +236,7 @@ main {
   display: inline-flex;
   align-items: center;
   background: var(--soft);
-  border-radius: 999px;
+  border-radius: var(--radius);
   flex: none;
 }
 .wtab:hover {
@@ -249,7 +246,7 @@ main {
   background: transparent;
   color: inherit;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 6px 10px;
 }
 .wtab .wx {
@@ -342,9 +339,7 @@ main {
   flex: 1;
   min-width: 0;
   font:
-    600 22px "Newsreader",
-    Georgia,
-    serif;
+    600 22px var(--fh);
   background: transparent;
   padding: 4px 6px;
 }
@@ -361,11 +356,6 @@ main {
   padding: 0 16px 16px;
   flex: 1;
 }
-.paliases {
-  width: 100%;
-  font-size: 13px;
-  margin-bottom: 10px;
-}
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
@@ -376,7 +366,7 @@ main {
   position: relative;
   margin: 0;
   aspect-ratio: 4/3;
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--soft);
 }
@@ -400,7 +390,7 @@ main {
   display: grid;
   place-items: center;
   aspect-ratio: 4/3;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 2px dashed var(--line);
   color: var(--mute);
   cursor: pointer;
@@ -421,7 +411,7 @@ main {
   flex: none;
   width: 156px;
   height: 156px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--soft);
 }
@@ -473,7 +463,7 @@ main {
   background: #000a;
   color: #fff;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 2px 9px;
   font-size: 12px;
   cursor: pointer;
@@ -503,7 +493,7 @@ main {
   display: grid;
   place-items: center;
   min-height: 110px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 2px dashed var(--line);
   color: var(--mute);
   cursor: pointer;
@@ -529,7 +519,7 @@ main {
   max-height: 340px;
   object-fit: contain;
   background: var(--bg2);
-  border-radius: 14px;
+  border-radius: var(--radius);
   cursor: zoom-in;
   display: block;
 }
@@ -544,10 +534,6 @@ main {
 }
 .refs {
   margin-bottom: 12px;
-}
-.refin {
-  width: 100%;
-  font-size: 13px;
 }
 .reflist {
   display: flex;
@@ -564,7 +550,7 @@ main {
   align-items: center;
   gap: 2px;
   background: var(--soft);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 2px 4px 2px 12px;
   max-width: 100%;
 }
@@ -588,7 +574,7 @@ main {
   margin: 0;
   width: 120px;
   height: 90px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--soft);
 }
@@ -614,7 +600,7 @@ main {
 }
 .sec {
   background: var(--soft);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 10px 12px;
   margin-bottom: 10px;
 }
@@ -644,9 +630,7 @@ main {
   field-sizing: content;
   background: transparent;
   font:
-    17px/1.65 "Newsreader",
-    Georgia,
-    serif;
+    17px/1.65 var(--fw);
   padding: 6px;
 }
 .sec h4 {
@@ -656,9 +640,7 @@ main {
 }
 .read {
   font:
-    17px/1.65 "Newsreader",
-    Georgia,
-    serif;
+    17px/1.65 var(--fw);
   white-space: pre-wrap;
 }
 .addsec {
@@ -666,7 +648,7 @@ main {
   border: 2px dashed var(--line);
   background: transparent;
   color: var(--mute);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 10px;
 }
 .ac {
@@ -678,7 +660,7 @@ main {
   list-style: none;
   background: var(--panel);
   border: 1px solid var(--accent);
-  border-radius: 12px;
+  border-radius: var(--radius);
   min-width: 180px;
   box-shadow: var(--shadow);
   z-index: 5;
@@ -763,9 +745,7 @@ a.ml,
 #assets h2 {
   margin: 0;
   font:
-    600 22px "Newsreader",
-    Georgia,
-    serif;
+    600 22px var(--fh);
 }
 #assets .asub {
   color: var(--mute);
@@ -773,7 +753,7 @@ a.ml,
 }
 #adrop {
   border: 2px dashed var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 16px;
   text-align: center;
   color: var(--mute);
@@ -790,7 +770,7 @@ a.ml,
 }
 .asset {
   background: var(--soft);
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -835,7 +815,7 @@ div.tx {
   word-break: break-word;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius);
   color: inherit;
 }
 div.tx:empty::before {
@@ -877,9 +857,7 @@ h3 {
 }
 .suggest h2 {
   font:
-    600 28px "Newsreader",
-    Georgia,
-    serif;
+    600 28px var(--fh);
 }
 .suggest p {
   margin: 6px 0 22px;
@@ -898,7 +876,7 @@ h3 {
   gap: 4px;
   text-align: left;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   background: var(--soft);
   border: 1px solid transparent;
 }
@@ -910,9 +888,7 @@ h3 {
   align-items: center;
   gap: 8px;
   font:
-    600 18px "Newsreader",
-    Georgia,
-    serif;
+    600 18px var(--fh);
 }
 .stile em {
   font-style: normal;
@@ -950,7 +926,7 @@ dialog {
   background: var(--panel);
   color: var(--text);
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow);
   width: min(560px, 92vw);
   padding: 18px;
@@ -968,7 +944,7 @@ dialog::backdrop {
 #lb img {
   max-width: 90vw;
   max-height: 88vh;
-  border-radius: 18px;
+  border-radius: var(--radius);
   display: block;
 }
 #bk {
@@ -1043,7 +1019,7 @@ dialog::backdrop {
 .mitem {
   margin: 0;
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--soft);
 }
@@ -1123,9 +1099,7 @@ dialog::backdrop {
   flex: 1;
   min-width: 0;
   font:
-    600 24px "Newsreader",
-    Georgia,
-    serif;
+    600 24px var(--fh);
   background: transparent;
   padding: 4px 6px;
 }
@@ -1142,7 +1116,7 @@ dialog::backdrop {
   top: calc(100% + 6px);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 6px;
   display: flex;
@@ -1247,12 +1221,10 @@ dialog::backdrop {
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 44px 56px;
   font:
-    18px/1.7 "Newsreader",
-    Georgia,
-    serif;
+    18px/1.7 var(--fw);
   outline: none;
   overflow-wrap: anywhere;
 }
@@ -1330,9 +1302,7 @@ button:hover .ico,
 }
 .welcome h2 {
   font:
-    600 clamp(44px, 6vw, 68px)/1.05 "Newsreader",
-    Georgia,
-    serif;
+    600 clamp(44px, 6vw, 68px)/1.05 var(--fh);
   margin: 0 0 30px;
   letter-spacing: -0.01em;
 }
@@ -1344,15 +1314,13 @@ button:hover .ico,
 }
 .wstat {
   background: color-mix(in srgb, var(--text) 7%, transparent);
-  border-radius: 22px;
+  border-radius: var(--radius-panel);
   padding: 20px 24px;
 }
 .wstat b {
   display: block;
   font:
-    600 clamp(36px, 4.4vw, 54px)/1.05 "Newsreader",
-    Georgia,
-    serif;
+    600 clamp(36px, 4.4vw, 54px)/1.05 var(--fh);
   color: var(--text);
 }
 .wstat span {
@@ -1374,7 +1342,7 @@ button:hover .ico,
   flex-direction: column;
   justify-content: flex-end;
   min-height: 280px;
-  border-radius: 22px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
   background: color-mix(in srgb, var(--text) 7%, transparent) center/cover no-repeat;
   padding: 22px 24px;
@@ -1409,9 +1377,7 @@ button:hover .ico,
 .wfeat strong {
   display: block;
   font:
-    600 30px/1.15 "Newsreader",
-    Georgia,
-    serif;
+    600 30px/1.15 var(--fh);
   margin: 4px 0 6px;
 }
 .wfeat em {
@@ -1435,7 +1401,7 @@ button:hover .ico,
   gap: 14px;
   background: transparent;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 9px 12px;
   text-align: left;
   width: 100%;
@@ -1622,7 +1588,7 @@ button:hover .ico,
 .iprow button {
   padding: 4px 10px;
   font-size: 12px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--soft);
 }
 #ipc {
@@ -1690,12 +1656,12 @@ button:hover .ico,
   gap: 2px;
   padding: 2px;
   background: var(--soft);
-  border-radius: 999px;
+  border-radius: var(--radius);
 }
 .seg button {
   background: transparent;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius);
 }
 .seg button.on {
   background: var(--accent);
@@ -1716,7 +1682,7 @@ button:hover .ico,
   margin: 2px 0 4px calc(var(--d, 0) * 16px + 14px);
   padding: 2px;
   border: 1px solid color-mix(in srgb, var(--mute) 45%, transparent);
-  border-radius: 14px;
+  border-radius: var(--radius);
   cursor: default;
 }
 #list li.fgroup:hover {
@@ -1751,7 +1717,7 @@ img.ico.icov {
   display: block;
   width: 100%;
   padding: 0;
-  border-radius: 22px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
   background: color-mix(in srgb, var(--text) 7%, transparent);
 }
@@ -1759,4 +1725,128 @@ img.ico.icov {
   display: block;
   width: 100%;
   height: 320px;
+}
+/* card header: the title gets its own full-width line and wraps */
+.pane > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon title close" ". type .";
+  column-gap: 8px;
+  align-items: start;
+}
+.pane > header .icb {
+  grid-area: icon;
+}
+.pane > header .ic {
+  grid-area: close;
+}
+.ptitle {
+  grid-area: title;
+  resize: none;
+  field-sizing: content;
+  line-height: 1.25;
+  overflow: hidden;
+}
+.ptype {
+  grid-area: type;
+  justify-self: start;
+  background: transparent;
+  color: var(--mute);
+  padding: 2px 4px;
+}
+/* card fields read as a label and value list until hovered or focused */
+.pfl > span {
+  flex: none;
+  width: 52px;
+}
+.pfl input,
+.pfl select {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.pfl input:hover,
+.pfl select:hover,
+.pfl input:focus,
+.pfl select:focus {
+  background: var(--soft);
+}
+.pfl {
+  margin-bottom: 4px;
+}
+/* toolbar buttons stay quiet unless selected */
+.tabs > button {
+  background: transparent;
+}
+.tabs > button:hover {
+  background: var(--soft);
+}
+.tabs > button.on {
+  background: var(--accent);
+}
+.ic .ico,
+.wx .ico,
+.fold .ico,
+.x .ico,
+.mbtn .ico {
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+}
+button .ico,
+a .ico,
+label .ico {
+  vertical-align: middle;
+}
+.cover.empty {
+  align-content: center;
+  gap: 6px;
+}
+.cover.empty .ico {
+  width: 48px;
+  height: 48px;
+  justify-self: center;
+}
+/* browser defaults follow the theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--mute) 45%, transparent) transparent;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+option {
+  background: var(--panel);
+  color: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pane.fresh {
+    animation: settle 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* narrow cards shrink the cover so field values stay readable */
+.pbody {
+  container-type: inline-size;
+}
+@container (max-width: 420px) {
+  .cover {
+    width: 96px;
+    height: 96px;
+  }
+  .cover.empty .ico {
+    width: 32px;
+    height: 32px;
+  }
+}
+::placeholder {
+  color: var(--mute);
+  opacity: 1;
 }

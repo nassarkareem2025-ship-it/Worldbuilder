@@ -14,7 +14,7 @@
 <div id="app">
   <aside id="side" class="island">
     <header>
-      <a id="home" href="/worlds.html">← All worlds</a>
+      <a id="home" href="/worlds.html"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6l6 6"/></svg> All worlds</a>
       <div class="hrow"><h1 id="wname">Worldbuilder</h1><button id="new" class="plusbtn" title="New card or folder" aria-label="New card or folder" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
     </header>
     <input id="q" type="search" placeholder="Search titles and aliases" aria-label="Search cards">
@@ -24,7 +24,7 @@
   <main>
     <div class="tabs island">
       <div id="wtabs" class="wtabs"></div>
-      <button id="wAdd" aria-label="New tab or document" title="New tab or document">＋</button>
+      <button id="wAdd" aria-label="New tab or document" title="New tab or document"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <span class="sp"></span>
       <span id="toast"></span>
       <button id="tSplit" title="Show the open document beside your cards">Split</button>
@@ -51,7 +51,7 @@
       <div class="dhead">
         <input id="dtitle" placeholder="Untitled document" aria-label="Document title" maxlength="120">
         <span id="dstat"></span>
-        <div class="dexp"><button id="dExp" class="pri">Export ▾</button><div id="expMenu" class="dmenu" hidden><button data-exp="pdf">PDF (print, then Save as PDF)</button><button data-exp="word">Word (.doc file)</button><button data-exp="google">Google Docs (copy, then paste)</button></div></div>
+        <div class="dexp"><button id="dExp" class="pri">Export <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6-6"/></svg></button><div id="expMenu" class="dmenu" hidden><button data-exp="pdf">PDF (print, then Save as PDF)</button><button data-exp="word">Word (.doc file)</button><button data-exp="google">Google Docs (copy, then paste)</button></div></div>
         <button id="dDel" class="danger">Delete</button>
       </div>
       <div class="dtools" id="dtools">
@@ -60,7 +60,7 @@
         <button data-cmd="insertUnorderedList" title="Bulleted list">• List</button><button data-cmd="insertOrderedList" title="Numbered list">1. List</button>
         <button id="dLinkBtn" title="Link the selected text">Link</button>
         <span id="dLinkRow" class="row" hidden><input id="dLink" placeholder="https://example.com" aria-label="Link address"><button id="dLinkOk" class="pri">Add</button></span>
-        <button data-cmd="removeFormat" title="Clear formatting">Clear</button><button data-cmd="undo" title="Undo">↶</button><button data-cmd="redo" title="Redo">↷</button>
+        <button data-cmd="removeFormat" title="Clear formatting">Clear</button><button data-cmd="undo" title="Undo" aria-label="Undo"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-2"/></svg></button><button data-cmd="redo" title="Redo" aria-label="Redo"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5l-5-5M20 9H9a5 5 0 0 0 0 10h2"/></svg></button>
       </div>
       <div class="dscroll"><div id="paper" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Document text"></div></div>
     </section>

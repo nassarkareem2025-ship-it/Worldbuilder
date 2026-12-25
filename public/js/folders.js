@@ -162,5 +162,5 @@ export function folderSelectHtml(card) {
     current && !isFolder(byId(current))
       ? `<option value="${current}" selected>Inside card: ${esc(byId(current).title)}</option>`
       : "";
-  return `<label class="pfl">Folder <select class="pfolder" aria-label="Folder"><option value="">No folder</option>${options}${inCard}</select></label>`;
+  return `<label class="pfl"><span>Folder</span><select class="pfolder" aria-label="Folder"><option value="">No folder</option>${options}${inCard}</select></label>`;
 }

@@ -76,6 +76,14 @@ DEFICO["app-window"] =
   '<path d="M3 5m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M6 8h.01"/><path d="M9 8h.01"/>';
 DEFICO.graph =
   '<path d="M4 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M9 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M8 6.5l8 1"/><path d="M7 8l3 8"/><path d="M17 10l-5 6.5"/>';
+Object.assign(DEFICO, {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  "chevron-down": '<path d="M6 9l6 6l6 -6"/>',
+  "chevron-right": '<path d="M9 6l6 6l-6 6"/>',
+  "arrow-up": '<path d="M12 19v-14M6 11l6 -6l6 6"/>',
+  "arrow-down": '<path d="M12 5v14M6 13l6 6l6 -6"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3h6v3"/>',
+});
 DEFICO.timeline = '<path d="M4 12h16"/><path d="M7 9v6"/><path d="M12 7v10"/><path d="M17 9v6"/>';
 DEFICO.maps = '<path d="M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3z"/><path d="M9 4v13"/><path d="M15 7v13"/>';
 DEFICO.canvas = '<path d="M4 4h7v5h-7z"/><path d="M13 15h7v5h-7z"/><path d="M8 9v8h5"/>';

@@ -12,12 +12,12 @@ export function arm(b, label, fn) {
     return;
   }
   b.dataset.armed = 1;
-  const o = b.textContent;
+  const o = [...b.childNodes];
   b.textContent = label;
   setTimeout(() => {
     if (b.isConnected) {
       delete b.dataset.armed;
-      b.textContent = o;
+      b.replaceChildren(...o);
     }
   }, 3000);
 }
