@@ -44,7 +44,7 @@ const App = (() => {
   };
 
   // ---- drawing ----
-  const VIEWS = ["graph", "timeline", "maps", "canvas", "assets", "writing", "library"];
+  const VIEWS = ["workspace", "graph", "timeline", "maps", "canvas", "assets", "writing", "library"];
   // The workspace is a tab holding open cards or a document.
   const isDesk = (t) => !t.view && Boolean(t.cards.length || t.doc);
   function rememberDesk() {
@@ -59,7 +59,7 @@ const App = (() => {
     if (A.page !== "world") await DO.enter({ id: last.world });
     if (A.page !== "world") return;
     const found = w().tabs.find((t) => t.id === last?.tab && isDesk(t)) || w().tabs.find(isDesk);
-    if (!found) { showView("home"); return toast("No cards are open yet. Open one from the Library."); }
+    if (!found) return showView("workspace");
     A.tab = found.id; A.board = null; render();
   }
   const backButton = () => (A.db.worlds.some((x) => x.id === A.db.look.desk?.world) ? `<button class="main" data-act="workspace">Back to workspace</button>` : "");
@@ -74,7 +74,10 @@ const App = (() => {
     if (!inside) return;
     const t = tab(), here = t.view || (isDesk(t) ? "workspace" : "home");
     const item = (id, label, act = "view") => `<button data-act="${act}" data-view="${id}" class="${here === id ? "on" : ""}">${Views.icon(id)}<span>${label}</span></button>`;
-    $("dock").innerHTML = `${item("home", "Home")}${item("workspace", "Workspace", "workspace")}${item("library", "Library")}<button class="main" data-act="newcard" aria-label="New card or folder">${Views.icon("plus")}<span>New</span></button>${item("graph", "Graph")}${item("timeline", "Timeline")}${item("maps", "Maps")}${item("canvas", "Canvas")}${item("writing", "Writing")}${item("assets", "Assets")}${item("search", "Search", "search")}`;
+    const half = (...ids) => `<div class="half">${ids.map((id) => item(id, id[0].toUpperCase() + id.slice(1), id === "search" ? "search" : "view")).join("")}</div>`;
+    $("dock").innerHTML = `${half("home", "library", "graph", "timeline")}<button class="main ${here === "workspace" ? "on" : ""}" data-act="workspace">${Views.icon("workspace")}<span>Workspace</span></button>${half("maps", "canvas", "writing", "assets", "search")}`;
+    const dock = $("dock"); // on narrow screens the bar scrolls; keep Workspace in the middle
+    dock.scrollLeft = (dock.scrollWidth - dock.clientWidth) / 2;
   }
   function render() {
     const scroll = [...document.querySelectorAll(".pane .scroll")].map((e) => [e.closest(".pane").dataset.pane, e.scrollTop]);
@@ -83,13 +86,13 @@ const App = (() => {
     if (A.page === "world" && !w().tabs.length) w().tabs.push({ id: uid(), name: "", cards: [], view: null, doc: null });
     if (A.page === "world") { A.tab = tab().id; rememberDesk(); }
     chrome();
-    $("main").innerHTML = A.page === "landing" ? Views.landing() : A.page === "worlds" ? Views.worlds() : tab().view ? Views[tab().view]() : Views.workspace(tab());
+    $("main").innerHTML = A.page === "landing" ? Views.landing() : A.page === "worlds" ? Views.worlds() : tab().view ? Views[tab().view](tab()) : Views.workspace(tab());
     $("main").scrollTop = top;
     for (const [id, y] of scroll) { const el = document.querySelector(`[data-pane="${id}"] .scroll`); if (el) el.scrollTop = y; }
     A.fresh = null;
     $("peek").hidden = true;
     const home = A.page === "world" && !tab().view && !tab().cards.length && !tab().doc;
-    const screen = A.page !== "world" ? A.page : home ? "home" : tab().view || "cards";
+    const screen = A.page !== "world" ? A.page : home ? "home" : tab().view === "workspace" ? "cards" : tab().view || "cards";
     Scene.show(`${screen} ${A.worldId}`, $("main"));
     Intro.mount($("main"), screen);
     if ($("graph")) runGraph();
@@ -111,6 +114,7 @@ const App = (() => {
     $("box").open && $("box").close();
     change(() => {
       let t = tab();
+      if (t.view === "workspace") t.view = null;
       if (t.view) { t = w().tabs.find((x) => !x.view && x.cards.includes(id)) || w().tabs.find((x) => !x.view); if (!t) { t = { id: uid(), name: "", cards: [], view: null, doc: null }; w().tabs.push(t); } A.tab = t.id; }
       if (!t.cards.includes(id)) { if (t.cards.length === 4) t.cards.shift(); t.cards.push(id); A.fresh = id; }
     }, false);
@@ -142,6 +146,7 @@ const App = (() => {
   }
   function openDoc(id) {
     let t = tab();
+    if (t.view === "workspace") t.view = null;
     if (t.view) { t = w().tabs.find((x) => !x.view) || w().tabs[w().tabs.push({ id: uid(), name: "", cards: [], view: null, doc: null }) - 1]; A.tab = t.id; }
     t.doc = id; t.cards = t.cards.slice(0, 3);
     save(); render();

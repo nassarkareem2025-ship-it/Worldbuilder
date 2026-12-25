@@ -128,11 +128,22 @@ const Views = (() => {
       ${linked.length ? `<h3>Cards in this document</h3><div class="chips">${linked.map((c) => `<button class="chip" data-act="open" data-id="${c.id}">${esc(c.title)}</button>`).join("")}</div>` : ""}</div></article>`;
   }
 
+  const newButton = () => `<button class="main" data-act="newcard">${icon("plus")}New card or folder</button>`;
+  // The workspace with nothing in it: ways to get something onto it.
+  function nothingOpen() {
+    const recent = items(w()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5);
+    const missing = recent.length ? stats(w()).missing.slice(0, 6) : [];
+    return `<div class="wrap nothing"><h1>Nothing open yet</h1><p class="lede">Pick something to work on.</p>
+      <div class="chips">${newButton()}<button data-act="newdoc">${icon("writing")}New document</button><button data-act="view" data-view="library">${icon("library")}Browse the Library</button></div>
+      ${recent.length ? tile("recent", "Pick up where you left off", recent.map((c) => cardRow(c, ago(c.updatedAt) || c.type)).join("")) : ""}
+      ${missing.length ? tile("loose", "Mentioned but not written yet", `<div class="chips">${missing.map((n) => `<button class="chip dashed" data-act="make" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>`) : ""}</div>`;
+  }
+
   function workspace(tab) {
     const cards = tab.cards.map(find).filter(Boolean);
     const d = w().docs.find((x) => x.id === tab.doc);
-    if (!cards.length && !d) return home();
-    return `<div class="panes n${cards.length + (d ? 1 : 0)}">${cards.map((c) => pane(c, tab)).join("")}${d ? doc(d) : ""}</div>`;
+    if (!cards.length && !d) return tab.view === "workspace" ? nothingOpen() : home();
+    return `<div class="desk"><div class="deskbar">${newButton()}</div><div class="panes n${cards.length + (d ? 1 : 0)}">${cards.map((c) => pane(c, tab)).join("")}${d ? doc(d) : ""}</div></div>`;
   }
 
   function library() {
