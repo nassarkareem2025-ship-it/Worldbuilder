@@ -79,6 +79,14 @@ const App = (() => {
     const dock = $("dock"); // on narrow screens the bar scrolls; keep Workspace in the middle
     dock.scrollLeft = (dock.scrollWidth - dock.clientWidth) / 2;
   }
+  // Focus mode blurs everything but one card; it ends by itself if that card is no longer on screen.
+  function applyFocus() {
+    const card = panes().find((el) => el.dataset.pane === A.focus);
+    if (!card) A.focus = null;
+    for (const el of panes()) el.classList.toggle("focused", el === card);
+    for (const el of [$("top"), $("dock"), ...panes()]) el.inert = Boolean(card) && el !== card;
+    $("veil").hidden = $("unfocus").hidden = !card;
+  }
   function render() {
     const scroll = [...document.querySelectorAll(".pane .scroll")].map((e) => [e.closest(".pane").dataset.pane, e.scrollTop]);
     const top = $("main").scrollTop;
@@ -90,6 +98,7 @@ const App = (() => {
     $("main").scrollTop = top;
     arrange();
     for (const [id, y] of scroll) { const el = document.querySelector(`[data-pane="${id}"] .scroll`); if (el) el.scrollTop = y; }
+    applyFocus();
     A.fresh = null;
     $("peek").hidden = true;
     const home = A.page === "world" && !tab().view && !tab().cards.length && !tab().doc;
@@ -138,6 +147,7 @@ const App = (() => {
       let t = tab();
       if (t.view === "workspace") t.view = null;
       if (t.view) { t = w().tabs.find((x) => !x.view && x.cards.includes(id)) || w().tabs.find((x) => !x.view); if (!t) { t = { id: uid(), name: "", cards: [], view: null, doc: null }; w().tabs.push(t); } A.tab = t.id; }
+      A.focus = null; // a card opened from the focused one must not land behind the blur
       if (t.layout?.[id]) t.layout[id].z = Desk.top(t.layout);
       if (!t.cards.includes(id)) { if (t.cards.length === 4) t.cards.shift(); t.cards.push(id); A.fresh = id; }
     }, false);
@@ -399,9 +409,11 @@ const App = (() => {
     create: (d) => create(d.type, $("newname")?.value),
     shut: (d) => { const el = document.querySelector(`[data-pane="${d.id}"]`); el.classList.add("leaving"); setTimeout(() => { tab().cards = tab().cards.filter((x) => x !== d.id); A.editing.delete(d.id); save(); render(); }, 180); },
     edit: (d) => { A.editing.has(d.id) ? A.editing.delete(d.id) : A.editing.add(d.id); render(); },
-    cardmenu: (d, el) => menu(el, `<button data-act="another">Add another card</button><button data-act="solo" data-id="${d.id}">Show only this card</button><button data-act="split" data-id="${d.id}">Put a document beside it</button><button data-act="layout">Default layout</button><button data-act="trashcard" data-id="${d.id}">Delete card</button>`),
+    cardmenu: (d, el) => menu(el, `${A.focus === d.id ? "" : `<button data-act="focus" data-id="${d.id}">Focus mode</button>`}<button data-act="another">Add another card</button><button data-act="solo" data-id="${d.id}">Show only this card</button><button data-act="split" data-id="${d.id}">Put a document beside it</button><button data-act="layout">Default layout</button><button data-act="trashcard" data-id="${d.id}">Delete card</button>`),
     solo: (d) => { tab().cards = [d.id]; tab().doc = null; save(); render(); },
     split: () => { if (!w().docs.length) return DO.newdoc(); openDoc(tab().doc || w().docs[0].id); },
+    focus: (d) => { $("menu").hidden = true; A.focus = d.id; applyFocus(); },
+    unfocus: () => { A.focus = null; applyFocus(); },
     layout: () => { delete tab().layout; save(); render(); },
     trashcard: (d) => change(() => { const c = card(d); w().trash.push(c); w().cards = w().cards.filter((x) => x !== c); for (const t of w().tabs) t.cards = t.cards.filter((x) => x !== c.id); toast(`${c.title} moved to the trash`); }),
     trash: trashDialog,
@@ -596,6 +608,17 @@ const App = (() => {
     keepLayout();
   });
   addEventListener("resize", () => w() && A.page === "world" && arrange());
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && A.focus && !$("box").open) DO.unfocus(); });
+  // The bottom bar slides away, and comes back when the mouse goes to the bottom edge.
+  const DOCK_SHOWS = 30, DOCK_HIDES = 120;
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    addEventListener("pointermove", (e) => {
+      const fromBottom = innerHeight - e.clientY;
+      if (e.buttons) return; // not while dragging or resizing a card
+      if (fromBottom <= DOCK_SHOWS) $("dock").classList.remove("away");
+      else if (fromBottom > DOCK_HIDES) $("dock").classList.add("away");
+    });
+  }
   // Canvas boxes are moved with the pointer.
   document.addEventListener("pointerdown", (e) => {
     const grip = e.target.closest("[data-drag='node']");
